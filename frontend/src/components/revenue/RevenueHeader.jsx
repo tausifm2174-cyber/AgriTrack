@@ -12,11 +12,11 @@ export default function RevenueHeader() {
       <div className="agri-revenue-header__left">
         <div className="agri-revenue-header__badge">
           <Wallet size={14} />
-          <span>{t('revenue.incomeAccounting', 'Finance & Income Accounting • Commercial Realization')}</span>
+          <span>{t('revenue.incomeAccounting', 'Farm Sales & Income')}</span>
         </div>
-        <h1 className="agri-revenue-header__title">{t('revenue.title', 'Revenue Management')}</h1>
+        <h1 className="agri-revenue-header__title">{t('revenue.title', 'Farm Income & Sales')}</h1>
         <p className="agri-revenue-header__desc">
-          {t('revenue.subtitle', 'Monitor crop commercial realizations, invoiced sales receipts, buyer receivables, and historical revenue trajectories across all holdings.')}
+          {t('revenue.subtitle', 'Track money earned from crop sales, money received, and pending payments from buyers.')}
         </p>
       </div>
       <div className="agri-revenue-header__actions">

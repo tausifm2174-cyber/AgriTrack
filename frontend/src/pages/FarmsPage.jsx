@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
 import farmService from '../services/farmService';
@@ -20,6 +21,8 @@ import '../components/farms/farms.css';
  */
 export default function FarmsPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const queryFarmId = searchParams.get('id') || searchParams.get('farmId');
   const [farms, setFarms] = useState([]);
   const [selectedFarm, setSelectedFarm] = useState(null);
   const [farmToEdit, setFarmToEdit] = useState(null);
@@ -51,6 +54,10 @@ export default function FarmsPage() {
 
         const adapted = farmList.map((f) => adaptFarm(f, allFields));
         setFarms(adapted);
+        if (queryFarmId) {
+          const match = adapted.find((f) => String(f.id) === String(queryFarmId));
+          if (match) setSelectedFarm(match);
+        }
       } catch (err) {
         if (!ignore) {
           setError(err.message || t('common.error', 'Failed to load farms. Please try again.'));
@@ -67,7 +74,7 @@ export default function FarmsPage() {
     return () => {
       ignore = true;
     };
-  }, [refreshKey, t]);
+  }, [refreshKey, queryFarmId, t]);
 
   const handleRetry = () => {
     setIsLoading(true);

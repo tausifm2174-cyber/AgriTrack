@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { X, PackageCheck, Sprout, TrendingUp, ArrowUpRight, ArrowDownRight, Trash2, Edit3 } from 'lucide-react';
+import { X, PackageCheck, Sprout, TrendingUp, ArrowUpRight, ArrowDownRight, Trash2, Edit3, Grid3X3, Warehouse } from 'lucide-react';
 import { Button } from '../common';
 import SalesStatusBadge from './SalesStatusBadge';
 import { formatCurrency, formatWeight } from '../../utils/formatters';
 import { translateCrop, translateVariety } from '../../utils/displayLabels';
+import { navigateToFarm, navigateToField, navigateToCrop, navigateToHarvest } from '../../utils/navigation';
 
 export default function SaleDetailsModal({ sale, onClose, onDelete, onEdit }) {
   const { t } = useTranslation();
@@ -14,12 +15,22 @@ export default function SaleDetailsModal({ sale, onClose, onDelete, onEdit }) {
 
   const handleGoToHarvest = () => {
     onClose();
-    navigate(`/harvests?id=${encodeURIComponent(sale.harvestId)}`);
+    navigateToHarvest(navigate, sale.harvestId);
   };
 
   const handleGoToCrop = () => {
     onClose();
-    navigate(`/crops?crop=${encodeURIComponent(sale.cropName)}`);
+    navigateToCrop(navigate, sale.cropCycleId, sale.fieldId);
+  };
+
+  const handleGoToField = () => {
+    onClose();
+    navigateToField(navigate, sale.fieldId, sale.farmId);
+  };
+
+  const handleGoToFarm = () => {
+    onClose();
+    navigateToFarm(navigate, sale.farmId);
   };
 
   const handleGoToMarketPrices = () => {
@@ -129,10 +140,10 @@ export default function SaleDetailsModal({ sale, onClose, onDelete, onEdit }) {
                 <TrendingUp size={20} />
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.875rem' }}>
-                    {t('sales.apmcComparison', 'APMC Benchmark Rate Comparison')} ({sale.market})
+                    {t('sales.apmcComparison', 'Current Market Price Comparison')} ({sale.market})
                   </div>
                   <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>
-                    {t('sales.marketReference', 'Market Reference')}: ₹{sale.referenceMarketPricePerQ}/{t('units.quintal', 'quintal')} | {t('sales.contracted', 'Contracted')}: ₹{sale.pricePerQuintal}/{t('units.quintal', 'quintal')}
+                    {t('sales.marketReference', 'Current Market Price')}: ₹{sale.referenceMarketPricePerQ}/{t('units.quintal', 'quintal')} | {t('sales.contracted', 'Selling Price')}: ₹{sale.pricePerQuintal}/{t('units.quintal', 'quintal')}
                   </div>
                 </div>
               </div>
@@ -173,10 +184,46 @@ export default function SaleDetailsModal({ sale, onClose, onDelete, onEdit }) {
                 {t('sales.produceSource', 'Produce Source Origin')}
               </span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.875rem' }}>
-                <div>{t('farms.farm', 'Farm')}: <strong>{sale.farmName}</strong></div>
-                <div>{t('fields.field', 'Field')}: <strong>{sale.fieldName}</strong></div>
-                <div>{t('harvests.harvestId', 'Harvest Lot')}: <span style={{ fontFamily: 'monospace', color: 'var(--primary-700)', fontWeight: 700 }}>{sale.harvestId}</span></div>
-                <div>{t('crops.variety', 'Crop Variety')}: <strong>{sale.cropName} ({sale.variety})</strong></div>
+                <div>
+                  {t('farms.farm', 'Farm')}:{' '}
+                  <strong
+                    onClick={handleGoToFarm}
+                    style={{ cursor: sale.farmId ? 'pointer' : 'default', textDecoration: sale.farmId ? 'underline' : 'none', color: 'var(--primary-700)' }}
+                    title={t('farms.farm', 'View Farm')}
+                  >
+                    {sale.farmName || (sale.farmId ? t(`farms.demoNames.${sale.farmId}`, 'Farm') : '')}
+                  </strong>
+                </div>
+                <div>
+                  {t('fields.field', 'Field')}:{' '}
+                  <strong
+                    onClick={handleGoToField}
+                    style={{ cursor: sale.fieldId ? 'pointer' : 'default', textDecoration: sale.fieldId ? 'underline' : 'none', color: 'var(--primary-700)' }}
+                    title={t('fields.field', 'View Field')}
+                  >
+                    {sale.fieldName}
+                  </strong>
+                </div>
+                <div>
+                  {t('harvests.harvestId', 'Harvest Lot')}:{' '}
+                  <span
+                    onClick={handleGoToHarvest}
+                    style={{ fontFamily: 'monospace', color: 'var(--primary-700)', fontWeight: 700, cursor: sale.harvestId ? 'pointer' : 'default', textDecoration: sale.harvestId ? 'underline' : 'none' }}
+                    title={t('sales.viewHarvests', 'View Harvest')}
+                  >
+                    {sale.harvestId}
+                  </span>
+                </div>
+                <div>
+                  {t('crops.variety', 'Crop Variety')}:{' '}
+                  <strong
+                    onClick={handleGoToCrop}
+                    style={{ cursor: sale.cropCycleId ? 'pointer' : 'default', textDecoration: sale.cropCycleId ? 'underline' : 'none', color: 'var(--primary-700)' }}
+                    title={t('harvests.viewCrops', 'View Crop')}
+                  >
+                    {sale.cropName} ({sale.variety})
+                  </strong>
+                </div>
               </div>
             </div>
           </div>
@@ -230,6 +277,14 @@ export default function SaleDetailsModal({ sale, onClose, onDelete, onEdit }) {
             <Button variant="outline" size="sm" onClick={handleGoToCrop} aria-label={t('harvests.viewCrops', 'View Crop')}>
               <Sprout size={14} />
               <span>{t('harvests.viewCrops', 'View Crop')}</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleGoToField} aria-label={t('fields.field', 'View Field')}>
+              <Grid3X3 size={14} />
+              <span>{t('fields.field', 'View Field')}</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleGoToFarm} aria-label={t('farms.farm', 'View Farm')}>
+              <Warehouse size={14} />
+              <span>{t('farms.farm', 'View Farm')}</span>
             </Button>
             <Button variant="outline" size="sm" onClick={handleGoToMarketPrices} aria-label={t('navigation.marketPrices', 'View Mandi Prices')}>
               <TrendingUp size={14} />

@@ -126,13 +126,34 @@ export function translateStatus(status, t) {
  */
 export function translateSoilType(soilType, t) {
   if (!soilType || !t) return soilType || '';
-  const s = soilType.toLowerCase();
-  if (s.includes('alluvial')) return t('soil.types.alluvialLoam', soilType);
+  const s = soilType.toLowerCase().trim();
+  if (s === 'loamy' || s === 'loam') return t('soil.types.loamy', t('soil.types.loamySoil', soilType));
+  if (s === 'sandy') return t('soil.types.sandy', t('soil.types.sandyLoam', soilType));
+  if (s === 'clay') return t('soil.types.clay', t('soil.types.clayLoam', soilType));
+  if (s.includes('black')) return t('soil.types.black', t('soil.types.blackSoil', soilType));
+  if (s.includes('red')) return t('soil.types.red', t('soil.types.redSandyLoam', soilType));
+  if (s.includes('alluvial')) return t('soil.types.alluvial', t('soil.types.alluvialLoam', soilType));
+  if (s === 'other') return t('soil.types.other', 'Other');
+  if (s === 'unknown') return t('soil.types.unknown', t('common.unknown', 'Unknown'));
   if (s.includes('sandy')) return t('soil.types.sandyLoam', soilType);
   if (s.includes('clay')) return t('soil.types.clayLoam', soilType);
-  if (s.includes('black')) return t('soil.types.blackSoil', soilType);
-  if (s.includes('red')) return t('soil.types.redLoam', soilType);
   return soilType;
+}
+
+/**
+ * Translates drainage status for display
+ * @param {string} drainage
+ * @param {Function} t
+ * @returns {string}
+ */
+export function translateDrainage(drainage, t) {
+  if (!drainage || !t) return drainage || '';
+  const d = drainage.toLowerCase().trim();
+  if (d.includes('good')) return t('soil.drainageTypes.good', 'Good drainage');
+  if (d.includes('moderate')) return t('soil.drainageTypes.moderate', 'Moderate drainage');
+  if (d.includes('poor')) return t('soil.drainageTypes.poor', 'Poor drainage');
+  if (d.includes('unknown')) return t('soil.drainageTypes.unknown', t('common.unknown', 'Unknown'));
+  return drainage;
 }
 
 /**

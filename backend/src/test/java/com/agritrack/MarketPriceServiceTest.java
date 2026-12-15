@@ -209,14 +209,59 @@ class MarketPriceServiceTest {
     }
 
     @Test
-    @DisplayName("getMarketPrices returns empty list when district is passed without market")
-    void shouldReturnEmptyListWhenDistrictProvidedWithoutMarket() {
+    @DisplayName("getMarketPrices filters live provider records by district when district is passed without market")
+    void shouldFilterLiveMarketPricesByDistrictWhenNoMarketSpecified() {
+        LocalDate arrivalDate = LocalDate.of(2026, 10, 16);
+        MandiPriceDto p1 = new MandiPriceDto(
+                272197L, "Karnataka", "Bengaluru South", "Ramanagara APMC",
+                "Tomato", "Hybrid", "A", arrivalDate,
+                new BigDecimal("1200.00"), new BigDecimal("2000.00"), new BigDecimal("1600.00"),
+                OffsetDateTime.parse("2026-10-16T18:44:38.811Z")
+        );
+        MandiPriceDto p2 = new MandiPriceDto(
+                272015L, "Karnataka", "Dharwad", "APMC Hubballi",
+                "Tomato", "Local", "A", arrivalDate,
+                new BigDecimal("1400.00"), new BigDecimal("1800.00"), new BigDecimal("1600.00"),
+                OffsetDateTime.parse("2026-10-16T18:44:26.275Z")
+        );
+
+        when(mandiApiClient.getPrices("Karnataka", "Tomato", null, null))
+                .thenReturn(List.of(p1, p2));
+
         List<MarketPriceResponse> responses = marketPriceService.getMarketPrices(
                 "Karnataka", "Bengaluru South", "Tomato", null, null, null, null, null);
 
-        assertThat(responses).isEmpty();
-        verifyNoInteractions(mandiApiClient);
-        verifyNoInteractions(marketPriceRepository);
+        assertThat(responses).hasSize(1);
+        assertThat(responses.get(0).getMarketName()).isEqualTo("Ramanagara APMC");
+        assertThat(responses.get(0).getLocation()).isEqualTo("Bengaluru South, Karnataka");
+    }
+
+    @Test
+    @DisplayName("getMarketPrices with state only calls provider and maps all live records")
+    void shouldGetLiveMarketPricesForState() {
+        LocalDate arrivalDate = LocalDate.of(2026, 10, 16);
+        MandiPriceDto p1 = new MandiPriceDto(
+                272197L, "Karnataka", "Bengaluru South", "Ramanagara APMC",
+                "Tomato", "Hybrid", "A", arrivalDate,
+                new BigDecimal("1200.00"), new BigDecimal("2000.00"), new BigDecimal("1600.00"),
+                OffsetDateTime.parse("2026-10-16T18:44:38.811Z")
+        );
+        MandiPriceDto p2 = new MandiPriceDto(
+                272015L, "Karnataka", "Dharwad", "APMC Hubballi",
+                "Safflower", "Safflower", "Local", arrivalDate,
+                new BigDecimal("5201.00"), new BigDecimal("5512.00"), new BigDecimal("5450.00"),
+                OffsetDateTime.parse("2026-10-16T18:44:26.275Z")
+        );
+
+        when(mandiApiClient.getPrices("Karnataka", null, null, null))
+                .thenReturn(List.of(p1, p2));
+
+        List<MarketPriceResponse> responses = marketPriceService.getMarketPrices(
+                "Karnataka", null, null, null, null, null, null, null);
+
+        assertThat(responses).hasSize(2);
+        assertThat(responses.get(0).getCropName()).isEqualTo("Tomato");
+        assertThat(responses.get(1).getCropName()).isEqualTo("Safflower");
     }
 
     @Test
@@ -240,6 +285,26 @@ class MarketPriceServiceTest {
         assertThat(history.get(0).getPrice()).isEqualByComparingTo(new BigDecimal("1400.00"));
         assertThat(history.get(1).getDate()).isEqualTo(LocalDate.of(2026, 9, 2));
         assertThat(history.get(1).getPrice()).isEqualByComparingTo(new BigDecimal("1500.00"));
+    }
+
+    @Test
+    @DisplayName("getPriceHistory with variety filters exact variety and deduplicates dates")
+    void shouldFilterPriceHistoryByVariety() {
+        LocalDate d1 = LocalDate.of(2026, 10, 16);
+        MandiPriceDto chali = new MandiPriceDto(10L, "Karnataka", "Uttara Kannada", "Siddapur APMC",
+                "Arecanut", "Chali", "A", d1, new BigDecimal("37000"), new BigDecimal("44000"), new BigDecimal("42699"), null);
+        MandiPriceDto bette = new MandiPriceDto(11L, "Karnataka", "Uttara Kannada", "Siddapur APMC",
+                "Arecanut", "Bette", "A", d1, new BigDecimal("44000"), new BigDecimal("47000"), new BigDecimal("45899"), null);
+
+        when(mandiApiClient.getPriceHistory("Karnataka", "Arecanut", "Siddapur APMC", d1.minusDays(5), d1))
+                .thenReturn(List.of(chali, bette));
+
+        List<MarketPriceHistoryResponse> history = marketPriceService.getPriceHistory(
+                "Karnataka", "Arecanut", "Siddapur APMC", "Chali", d1.minusDays(5), d1);
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0).getDate()).isEqualTo(d1);
+        assertThat(history.get(0).getPrice()).isEqualByComparingTo(new BigDecimal("42699.00"));
     }
 
     @Test

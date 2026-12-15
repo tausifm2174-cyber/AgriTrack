@@ -302,13 +302,16 @@ export default function ExpensesPage() {
         />
       ) : (
         <>
-          {/* Summary KPI Cards */}
-          <ExpenseSummaryCards expenses={filteredExpenses} summary={summary} />
+          {/* Summary KPI Cards (use filteredExpenses when client-side search/crop filters are active) */}
+          <ExpenseSummaryCards
+            expenses={filteredExpenses}
+            summary={!searchQuery.trim() && selectedCrop === 'ALL' ? summary : null}
+          />
 
           {/* Expense Category Chart */}
           <ExpenseCategoryChart
             expenses={filteredExpenses}
-            categoryBreakdown={summary?.categoryBreakdown}
+            categoryBreakdown={!searchQuery.trim() && selectedCrop === 'ALL' ? summary?.categoryBreakdown : null}
           />
 
           {/* Filters Bar */}

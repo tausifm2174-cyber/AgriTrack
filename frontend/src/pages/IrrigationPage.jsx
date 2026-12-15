@@ -32,6 +32,7 @@ export default function IrrigationPage() {
   const [searchParams] = useSearchParams();
   const urlFieldId = searchParams.get('fieldId') || '';
   const urlFarmId = searchParams.get('farmId') || '';
+  const urlScheduleId = searchParams.get('id') || '';
 
   // Data states
   const [farms, setFarms] = useState([]);
@@ -121,6 +122,10 @@ export default function IrrigationPage() {
         setFields(adaptedFields);
         setCrops(rawCrops);
         setSchedules(adaptedSchedules);
+        if (urlScheduleId) {
+          const match = adaptedSchedules.find((s) => String(s.id) === String(urlScheduleId));
+          if (match) setSelectedScheduleForDetails(match);
+        }
       } catch (err) {
         if (!isMounted) return;
         setLoadError(err.response?.data?.message || err.message || t('irrigation.loadError', 'Failed to load irrigation schedules.'));
@@ -136,7 +141,7 @@ export default function IrrigationPage() {
     return () => {
       isMounted = false;
     };
-  }, [refreshKey, t]);
+  }, [refreshKey, urlScheduleId, t]);
 
   // Toast helper
   const showToast = (message) => {

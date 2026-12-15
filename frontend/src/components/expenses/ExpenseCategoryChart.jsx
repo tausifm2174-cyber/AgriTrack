@@ -42,7 +42,7 @@ export default function ExpenseCategoryChart({ expenses = [], categoryBreakdown 
           <span className="agri-expense-chart-box__title">{t('expenses.categoryDistribution', 'Expense Distribution by Category')}</span>
         </div>
         <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--slate-500)', fontSize: '0.85rem' }}>
-          {t('expenses.noVouchersMatch', 'No expense vouchers match the selected filters.')}
+          {t('expenses.noVouchersMatch', 'No farm expenses match the selected filters.')}
         </div>
       </div>
     );
@@ -54,7 +54,7 @@ export default function ExpenseCategoryChart({ expenses = [], categoryBreakdown 
         <div>
           <span className="agri-expense-chart-box__title">{t('expenses.categoryDistribution', 'Expense Distribution by Category')}</span>
           <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-            {t('expenses.aggregatedCostDesc', 'Aggregated cost breakdown across active inputs & operational vouchers')}
+            {t('expenses.aggregatedCostDesc', 'Cost breakdown across seeds, fertilizer, labor and other farm expenses')}
           </p>
         </div>
         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-600)' }}>

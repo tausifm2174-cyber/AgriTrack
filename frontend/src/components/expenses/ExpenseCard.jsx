@@ -80,7 +80,7 @@ export default function ExpenseCard({ expense, onViewDetails }) {
 
       <div className="agri-expense-card__footer">
         <div style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-          {t('common.status', 'Status')}: <strong>{expense.status === 'PAID' ? t('expenses.settledVoucher', 'Settled Voucher') : t('expenses.pendingPayment', 'Pending Payment')}</strong>
+          {t('common.status', 'Status')}: <strong>{expense.status === 'PAID' ? t('expenses.settledVoucher', 'Paid in Full') : t('expenses.pendingPayment', 'Pending Payment')}</strong>
         </div>
         <Button
           variant="outline"

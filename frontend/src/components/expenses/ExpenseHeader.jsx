@@ -12,11 +12,11 @@ export default function ExpenseHeader({ onRecordExpense }) {
       <div className="agri-expense-header__left">
         <div className="agri-expense-header__badge">
           <CreditCard size={14} />
-          <span>{t('expenses.costAccounting', 'Finance & Cost Accounting • Farm Outflows')}</span>
+          <span>{t('expenses.costAccounting', 'Farm Expenses')}</span>
         </div>
-        <h1 className="agri-expense-header__title">{t('expenses.title', 'Expense Management')}</h1>
+        <h1 className="agri-expense-header__title">{t('expenses.title', 'Farm Expenses')}</h1>
         <p className="agri-expense-header__desc">
-          {t('expenses.subtitle', 'Track operational input costs across seeds, fertilizer, fuel, labor, machinery, and utilities to evaluate field-level production cost.')}
+          {t('expenses.subtitle', 'Track money spent on seeds, fertilizer, labor and other farm expenses.')}
         </p>
       </div>
       <div className="agri-expense-header__actions">

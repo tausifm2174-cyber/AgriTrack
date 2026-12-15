@@ -69,9 +69,12 @@ public class MarketPriceController {
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String crop,
             @RequestParam(required = false) String market,
+            @RequestParam(required = false) String variety,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        List<MarketPriceHistoryResponse> history = marketPriceService.getPriceHistory(state, crop, market, from, to);
+        List<MarketPriceHistoryResponse> history = (variety != null && !variety.isBlank())
+                ? marketPriceService.getPriceHistory(state, crop, market, variety, from, to)
+                : marketPriceService.getPriceHistory(state, crop, market, from, to);
         return ResponseEntity.ok(ApiResponse.success(history, "Market price history retrieved successfully"));
     }
 

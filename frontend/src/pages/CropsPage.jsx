@@ -26,6 +26,7 @@ export default function CropsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedFieldId = searchParams.get('fieldId') || '';
   const selectedFarmParam = searchParams.get('farmId') || '';
+  const queryCropId = searchParams.get('id') || searchParams.get('cropId') || '';
 
   // Live state for crops, farms and fields
   const [crops, setCrops] = useState([]);
@@ -34,6 +35,11 @@ export default function CropsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Modals state
+  const [selectedCropForDetails, setSelectedCropForDetails] = useState(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [cropToEdit, setCropToEdit] = useState(null);
 
   // Load farms, fields, and crop cycles
   useEffect(() => {
@@ -65,6 +71,10 @@ export default function CropsPage() {
           : [];
 
         setCrops(adaptedCrops);
+        if (queryCropId) {
+          const match = adaptedCrops.find((c) => String(c.id) === String(queryCropId));
+          if (match) setSelectedCropForDetails(match);
+        }
       } catch (err) {
         if (!ignore) {
           setError(err.message || t('crops.loadError', 'Failed to load crop cycles. Please try again.'));
@@ -81,7 +91,7 @@ export default function CropsPage() {
     return () => {
       ignore = true;
     };
-  }, [refreshKey, t]);
+  }, [refreshKey, queryCropId, t]);
 
   const handleRetry = () => {
     setIsLoading(true);
@@ -104,11 +114,6 @@ export default function CropsPage() {
   const [selectedSeason, setSelectedSeason] = useState('');
   const [selectedStage, setSelectedStage] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
-
-  // Modals state
-  const [selectedCropForDetails, setSelectedCropForDetails] = useState(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [cropToEdit, setCropToEdit] = useState(null);
 
   // Handle farm filter change and sync query params cleanly
   const handleFarmChange = (farmId) => {

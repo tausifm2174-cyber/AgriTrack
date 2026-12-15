@@ -4,7 +4,7 @@ import { Button } from '../common';
 
 /**
  * RecommendationHeader component
- * Displays page title, transparent deterministic engine disclaimer, and reset action.
+ * Displays Smart Crop Recommendations header, transparent scoring notice, and reset action.
  */
 export default function RecommendationHeader({ onResetInputs }) {
   const { t } = useTranslation();
@@ -14,22 +14,23 @@ export default function RecommendationHeader({ onResetInputs }) {
       <div className="agri-recom-header__left">
         <div className="agri-recom-header__badge">
           <Sparkles size={14} aria-hidden="true" />
-          <span>{t('recommendations.badge', 'Rule-Based Decision Support')}</span>
+          <span>{t('recommendations.badge', 'Smart Crop Recommendations')}</span>
         </div>
 
         <h1 className="agri-recom-header__title">
           <Compass size={28} className="text-primary" aria-hidden="true" />
-          <span>{t('recommendations.title', 'Rule-Based Crop Recommendation')}</span>
+          <span>{t('recommendations.smartTitle', 'Smart Crop Recommendations')}</span>
         </h1>
 
         <p className="agri-recom-header__desc">
-          {t('recommendations.subtitle', 'Deterministic agronomic engine matching field soil chemistry, micro-climate metrics, and seasonal windows to optimal crops.')}
+          {t('recommendations.smartSubtitle', 'Matches your field soil tests, irrigation, season, and local weather against verified Indian agricultural guidelines.')}
         </p>
 
         <div className="agri-recom-header__disclaimer">
           <Info size={14} aria-hidden="true" />
           <span>
-            <strong>{t('recommendations.deterministicRules', 'Deterministic Agronomic Rules')}:</strong> {t('recommendations.engineNotice', 'Evaluated using agronomic parameters (Soil Type, pH, NPK, Season, Temp, Rainfall). Non-ML heuristic engine.')}
+            <strong>{t('recommendations.sourceBackedTitle', 'Source-Backed Scoring')}:</strong>{' '}
+            {t('recommendations.sourceBackedNotice', 'Missing soil parameters reduce confidence instead of assuming a match. Confirm fertiliser doses with a laboratory soil test.')}
           </span>
         </div>
       </div>

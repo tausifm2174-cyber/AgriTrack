@@ -51,7 +51,7 @@ export function adaptFarm(farm, fields = []) {
  * @param {Array} [cropCycles=[]] Optional list of CropCycle entities to associate standing crop
  * @returns {Object} UI Field Model
  */
-export function adaptField(field, cropCycles = []) {
+export function adaptField(field, cropCycles = [], soilRecords = []) {
   if (!field) return null;
 
   const fieldId = field.id;
@@ -61,9 +61,26 @@ export function adaptField(field, cropCycles = []) {
     field.irrigationType.toLowerCase() !== 'none'
   );
 
-  const activeCrop = Array.isArray(cropCycles)
-    ? cropCycles.find((c) => String(c.fieldId) === String(fieldId) && c.status !== 'Completed' && c.status !== 'Inactive')
+  const fieldCrops = Array.isArray(cropCycles)
+    ? cropCycles.filter((c) => String(c.fieldId) === String(fieldId))
+    : [];
+
+  // Active crop cycle (ongoing cultivation)
+  const activeCrop = fieldCrops.find((c) => c.status !== 'Completed' && c.status !== 'Inactive');
+
+  // Display crop: prefer active crop, else fallback to latest associated crop cycle
+  const displayCrop = activeCrop || fieldCrops[0] || null;
+
+  // Matching soil record for this field (latest test)
+  const fieldSoil = Array.isArray(soilRecords)
+    ? soilRecords.find((s) => String(s.fieldId) === String(fieldId))
     : null;
+
+  let soilMoisture = null;
+  if (fieldSoil && (fieldSoil.moisture != null || fieldSoil.moisturePercent != null)) {
+    const mVal = fieldSoil.moisture != null ? Number(fieldSoil.moisture) : Number(fieldSoil.moisturePercent);
+    soilMoisture = `${mVal % 1 === 0 ? mVal.toFixed(0) : mVal.toFixed(1)}%`;
+  }
 
   const fieldNameResolved = field.fieldName || field.name || `Field #${fieldId}`;
 
@@ -86,13 +103,17 @@ export function adaptField(field, cropCycles = []) {
     healthVariant: (field.status || 'Active').toLowerCase() === 'active' ? 'success' : 'neutral',
     description: field.description || '',
     notes: field.description || field.notes || '',
-    currentCrop: activeCrop ? activeCrop.cropName : null,
-    cropVariety: activeCrop ? activeCrop.variety : '',
-    cropSeason: activeCrop ? activeCrop.season : '',
-    cropStage: activeCrop ? activeCrop.currentStage : '',
-    cropProgress: activeCrop?.progressPercent != null ? Number(activeCrop.progressPercent) : null,
-    soilHealthStatus: 'Good',
-    soilHealthVariant: 'success',
+    hasActiveCrop: Boolean(activeCrop),
+    currentCrop: displayCrop ? displayCrop.cropName : null,
+    cropVariety: displayCrop ? displayCrop.variety : '',
+    cropSeason: displayCrop ? displayCrop.season : '',
+    cropStage: displayCrop ? displayCrop.currentStage : '',
+    cropStatus: displayCrop ? displayCrop.status : '',
+    cropProgress: displayCrop?.progressPercent != null ? Number(displayCrop.progressPercent) : null,
+    cropId: displayCrop?.id || null,
+    soilMoisture,
+    soilHealthStatus: fieldSoil ? (fieldSoil.soilCondition || 'Good') : 'Good',
+    soilHealthVariant: (fieldSoil?.statusVariant) || 'success',
     createdAt: field.createdAt,
     updatedAt: field.updatedAt,
   };
@@ -113,16 +134,67 @@ export function adaptSoilRecord(record) {
   const ocVal = record.organicMatter != null ? Number(record.organicMatter) : (record.organicCarbon != null ? Number(record.organicCarbon) : null);
   const moistVal = record.moisture != null ? Number(record.moisture) : (record.moisturePercent != null ? Number(record.moisturePercent) : null);
 
-  // Compute display status based on agronomic thresholds
-  let computedStatus = 'Good';
-  let computedVariant = 'success';
-  if (phVal !== null && (phVal < 6.0 || phVal > 8.0)) {
-    computedStatus = 'Needs Attention';
-    computedVariant = 'danger';
-  } else if (phVal !== null && (phVal < 6.5 || phVal > 7.5)) {
-    computedStatus = 'Moderate';
-    computedVariant = 'warning';
+  // Parse farmer-friendly condition, drainage, and clean notes
+  let condition = record.soilCondition || null;
+  let drainage = record.drainage || null;
+  let cleanNotes = record.notes || '';
+
+  if (cleanNotes) {
+    const condMatch = cleanNotes.match(/\[Condition:\s*([^\]]+)\]/i);
+    if (condMatch) {
+      if (!condition) condition = condMatch[1].trim();
+      cleanNotes = cleanNotes.replace(condMatch[0], '').trim();
+    }
+    const drainMatch = cleanNotes.match(/\[Drainage:\s*([^\]]+)\]/i);
+    if (drainMatch) {
+      if (!drainage) drainage = drainMatch[1].trim();
+      cleanNotes = cleanNotes.replace(drainMatch[0], '').trim();
+    }
   }
+
+  // Graceful fallback for condition
+  if (!condition || condition === 'Unknown') {
+    if (phVal !== null && (phVal < 6.0 || phVal > 8.0)) {
+      condition = 'Needs Attention';
+    } else if (phVal !== null && (phVal < 6.5 || phVal > 7.5)) {
+      condition = 'Fair';
+    } else {
+      condition = 'Good';
+    }
+  }
+
+  // Graceful fallback for drainage
+  if (!drainage || drainage === 'Unknown') {
+    const st = (record.soilType || '').toLowerCase();
+    if (st.includes('clay')) {
+      drainage = 'Poor drainage';
+    } else if (st.includes('black')) {
+      drainage = 'Moderate drainage';
+    } else {
+      drainage = 'Good drainage';
+    }
+  }
+
+  // Compute status variant
+  let statusVariant = 'success';
+  if (condition === 'Needs Attention') {
+    statusVariant = 'danger';
+  } else if (condition === 'Fair' || condition === 'Moderate') {
+    statusVariant = 'warning';
+  }
+
+  // Determine guidance key
+  let guidanceKey = 'guidanceGood';
+  const lowerDrain = drainage.toLowerCase();
+  if (lowerDrain.includes('poor')) {
+    guidanceKey = 'guidancePoorDrainage';
+  } else if (condition === 'Needs Attention') {
+    guidanceKey = 'guidanceNeedsAttention';
+  } else if (condition === 'Fair' || condition === 'Moderate') {
+    guidanceKey = 'guidanceFair';
+  }
+
+  const hasLabData = Boolean(phVal !== null || nVal !== null || pVal !== null || kVal !== null || ocVal !== null || moistVal !== null);
 
   return {
     id: record.id,
@@ -133,9 +205,13 @@ export function adaptSoilRecord(record) {
     testDate: record.recordedAt || record.testDate || '',
     testedDaysAgo: record.recordedAt || 'Logged',
     soilType: record.soilType || 'Not specified',
+    soilCondition: condition,
+    drainage,
+    guidanceKey,
+    hasLabData,
     ph: phVal,
     phRating: phVal != null ? (phVal >= 6.5 && phVal <= 7.5 ? 'Neutral (Optimal)' : phVal < 6.5 ? 'Acidic' : 'Alkaline') : 'Unspecified',
-    phStatus: computedVariant,
+    phStatus: statusVariant,
     nitrogen: nVal,
     nitrogenRating: nVal != null ? (nVal >= 280 ? 'High' : nVal >= 200 ? 'Medium' : 'Low') : 'Unspecified',
     nitrogenBenchmark: '280–560 kg/ha',
@@ -149,9 +225,10 @@ export function adaptSoilRecord(record) {
     organicCarbonRating: ocVal != null ? (ocVal >= 0.75 ? 'High' : ocVal >= 0.5 ? 'Medium' : 'Low') : 'Unspecified',
     moisturePercent: moistVal,
     moistureRating: moistVal != null ? (moistVal >= 35 ? 'Optimal' : 'Low') : 'Unspecified',
-    status: computedStatus,
-    statusVariant: computedVariant,
-    recommendations: record.notes || '',
+    status: condition,
+    statusVariant,
+    notes: cleanNotes,
+    recommendations: cleanNotes,
     sampleId: `SOIL-${record.id}`,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
@@ -464,6 +541,7 @@ export function adaptMarketPrice(record, historyRecords = []) {
     market: record.marketName || '',
     marketName: record.marketName || '',
     location: record.location || '',
+    state: record.state || '',
     pricePerQuintal,
     pricePerKg,
     previousPrice,
@@ -560,13 +638,39 @@ export function adaptExpenseSummary(summary) {
     };
   }
 
+  const paymentBreakdown = summary.paymentStatusBreakdown || {};
+  const totalExpenses =
+    summary.totalExpenseAmount != null
+      ? Number(summary.totalExpenseAmount)
+      : summary.totalExpenses != null
+      ? Number(summary.totalExpenses)
+      : 0;
+  const paidExpenses =
+    paymentBreakdown.PAID != null
+      ? Number(paymentBreakdown.PAID)
+      : summary.paidExpenses != null
+      ? Number(summary.paidExpenses)
+      : 0;
+  const pendingExpenses =
+    paymentBreakdown.PENDING != null
+      ? Number(paymentBreakdown.PENDING)
+      : summary.pendingExpenses != null
+      ? Number(summary.pendingExpenses)
+      : 0;
+  const expenseCount =
+    summary.totalExpenseCount != null
+      ? Number(summary.totalExpenseCount)
+      : summary.expenseCount != null
+      ? Number(summary.expenseCount)
+      : 0;
+
   return {
-    totalExpenses: summary.totalExpenses != null ? Number(summary.totalExpenses) : 0,
-    paidExpenses: summary.paidExpenses != null ? Number(summary.paidExpenses) : 0,
-    pendingExpenses: summary.pendingExpenses != null ? Number(summary.pendingExpenses) : 0,
-    expenseCount: summary.expenseCount != null ? Number(summary.expenseCount) : 0,
+    totalExpenses,
+    paidExpenses,
+    pendingExpenses,
+    expenseCount,
     categoryBreakdown: Array.isArray(summary.categoryBreakdown)
-      ? summary.categoryBreakdown.map(adaptExpenseCategorySummary)
+      ? summary.categoryBreakdown.map(adaptExpenseCategorySummary).filter((c) => c && c.totalAmount > 0)
       : [],
   };
 }
@@ -1162,4 +1266,134 @@ export function adaptToCalendarEvents(cropCycles = [], activities = [], fieldsMa
 
   return events.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 }
+
+const SCHEDULE_CATEGORY_MAP = {
+  IRRIGATION: { eventType: 'irrigation', label: 'Irrigation' },
+  FERTILISER: { eventType: 'fertilizer', label: 'Fertilizer' },
+  HARVEST: { eventType: 'harvest', label: 'Harvest Preparation' },
+  CROP_PROTECTION: { eventType: 'crop_protection', label: 'Pest & Disease Scouting' },
+  WEED_MANAGEMENT: { eventType: 'weed_management', label: 'Weed Management' },
+  GROWTH_MONITORING: { eventType: 'field_inspection', label: 'Field Inspection' },
+  LAND_PREP: { eventType: 'lifecycle', label: 'Field Preparation' },
+  SEED_PLANTING: { eventType: 'lifecycle', label: 'Sowing / Transplanting' },
+};
+
+const SCHEDULE_STATUS_MAP = {
+  COMPLETED: { status: 'Completed', statusVariant: 'success' },
+  OVERDUE: { status: 'Overdue', statusVariant: 'danger' },
+  SKIPPED: { status: 'Skipped', statusVariant: 'neutral' },
+  POSTPONED: { status: 'Postponed', statusVariant: 'info' },
+  CONDITIONAL: { status: 'Conditional', statusVariant: 'warning' },
+  DUE: { status: 'Due', statusVariant: 'warning' },
+  PENDING: { status: 'Planned', statusVariant: 'info' },
+  PLANNED: { status: 'Planned', statusVariant: 'info' },
+};
+
+export function adaptScheduleTask(task, schedule = {}) {
+  if (!task) return null;
+  const rawCat = String(task.category || '').toUpperCase();
+  const catMeta = SCHEDULE_CATEGORY_MAP[rawCat] || { eventType: 'lifecycle', label: 'Crop Task' };
+  const isConditional = String(task.requirementLevel || '').toUpperCase() === 'CONDITIONAL';
+  const categoryLabel =
+    rawCat === 'CROP_PROTECTION' && isConditional ? 'Conditional Crop Protection' : catMeta.label;
+
+  const rawStatus = String(task.status || 'PENDING').toUpperCase();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isTerminalOrMoved = rawStatus === 'COMPLETED' || rawStatus === 'SKIPPED' || rawStatus === 'POSTPONED';
+  const isPastPlanned = Boolean(task.plannedDate && task.plannedDate < todayIso);
+
+  let effectiveStatusKey = rawStatus;
+  if (!isTerminalOrMoved) {
+    if (isPastPlanned && rawStatus !== 'OVERDUE') {
+      effectiveStatusKey = 'OVERDUE';
+    } else if ((rawStatus === 'PENDING' || rawStatus === 'PLANNED') && isConditional) {
+      effectiveStatusKey = 'CONDITIONAL';
+    }
+  }
+  const statusMeta = SCHEDULE_STATUS_MAP[effectiveStatusKey] || SCHEDULE_STATUS_MAP.PLANNED;
+
+  const refEvent = String(task.referenceEvent || schedule.referenceEvent || '').toUpperCase();
+  let offsetLabel = '';
+  if (task.dayOffset != null && (refEvent === 'DAS' || refEvent === 'DAT')) {
+    offsetLabel = `${refEvent} ${task.dayOffset >= 0 ? `+${task.dayOffset}` : task.dayOffset}`;
+  } else if (refEvent === 'PRE_PLANTING') {
+    offsetLabel = 'Pre-planting';
+  }
+
+  const displayDate =
+    task.plannedEndDate && task.plannedEndDate !== task.plannedDate
+      ? `${task.plannedDate} – ${task.plannedEndDate}`
+      : (task.plannedDate || '');
+
+  return {
+    id: `sched-task-${task.id}`,
+    isScheduleTask: true,
+    isConditional,
+    scheduleTaskId: task.id,
+    cropScheduleId: task.cropScheduleId || schedule.id,
+    cropId: task.cropCycleId || schedule.cropCycleId,
+    title: task.title || categoryLabel,
+    crop: task.cropName || schedule.cropName || 'Crop',
+    variety: task.varietyName || schedule.varietyName || '',
+    fieldId: task.fieldId || schedule.fieldId,
+    fieldName: task.fieldName || schedule.fieldName || '',
+    farmId: task.farmId || schedule.farmId,
+    farmName: task.farmName || schedule.farmName || '',
+    eventType: catMeta.eventType,
+    taskCategory: rawCat,
+    activityType: task.activityType || '',
+    category: categoryLabel,
+    date: task.plannedDate || '',
+    plannedEndDate: task.plannedEndDate || '',
+    displayDate,
+    offsetLabel,
+    referenceEvent: refEvent,
+    dayOffset: task.dayOffset,
+    stage: task.growthStageName || '',
+    status: statusMeta.status,
+    rawStatus,
+    statusVariant: statusMeta.statusVariant,
+    requirementLevel: task.requirementLevel || '',
+    recommendedMaterial: task.recommendedMaterial || '',
+    recommendedQuantity: task.recommendedQuantity,
+    quantityUnit: task.quantityUnit || '',
+    applicationMethod: task.applicationMethod || '',
+    targetPestOrDisease: task.targetPestOrDisease || '',
+    conditionTrigger: task.conditionTrigger || '',
+    preHarvestIntervalDays: task.preHarvestIntervalDays,
+    safetyPrecautions: task.safetyPrecautions || '',
+    advisoryNotes: task.advisoryNotes || '',
+    weatherAdvisoryNote: task.weatherAdvisoryNote || '',
+    sourceCitation: task.sourceCitation || '',
+    farmerObservation: task.farmerObservation || '',
+    actualCompletionDate: task.actualCompletionDate || '',
+    linkedActivityId: task.linkedActivityId || null,
+    linkedIrrigationId: task.linkedIrrigationId || null,
+    priority: effectiveStatusKey === 'OVERDUE' ? 'High' : (isConditional ? 'Medium' : 'Normal'),
+    description: task.description || task.advisoryNotes || '',
+  };
+}
+
+export function adaptScheduleTasksToCalendarEvents(schedules = []) {
+  const events = [];
+
+  (schedules || []).forEach((schedule) => {
+    if (!schedule || !Array.isArray(schedule.tasks)) return;
+
+    schedule.tasks.forEach((task) => {
+      const adapted = adaptScheduleTask(task, schedule);
+      if (adapted) events.push(adapted);
+    });
+  });
+
+  return events.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+
+export function adaptUpcomingScheduleTasks(tasks = []) {
+  return (tasks || [])
+    .map((task) => adaptScheduleTask(task))
+    .filter(Boolean)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+
 

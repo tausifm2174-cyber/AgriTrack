@@ -76,8 +76,9 @@ export default function SoilFilters({
           className="agri-soil-filter-select"
           aria-label={t('common.status', 'Filter by health status')}
         >
-          <option value="">{t('soil.soilStatus', 'All Soil Statuses')}</option>
+          <option value="">{t('soil.soilStatus', 'All Soil Conditions')}</option>
           <option value="Good">{t('status.good', 'Good')}</option>
+          <option value="Fair">{t('status.fair', 'Fair')}</option>
           <option value="Moderate">{t('status.moderate', 'Moderate')}</option>
           <option value="Needs Attention">{t('status.needsAttention', 'Needs Attention')}</option>
         </select>

@@ -10,7 +10,6 @@ import {
   MarketPriceTable,
   MarketPriceCard,
   MarketPriceDetailsModal,
-  MarketTrendChart,
 } from '../components/marketPrices';
 import '../components/marketPrices/marketPrices.css';
 import marketService from '../services/marketService';
@@ -25,7 +24,6 @@ const INDIAN_STATES = [
   'Uttar Pradesh',
   'Gujarat',
   'Madhya Pradesh',
-  'Tamil Nadu',
   'Andhra Pradesh',
   'Telangana',
   'Kerala',
@@ -33,39 +31,6 @@ const INDIAN_STATES = [
   'Bihar',
   'Odisha',
 ];
-
-const DEFAULT_CROPS = [
-  'Tomato',
-  'Onion',
-  'Potato',
-  'Wheat',
-  'Rice',
-  'Maize',
-  'Soybean',
-  'Cotton',
-  'Mustard',
-  'Gram',
-  'Chilli',
-  'Garlic',
-  'Ginger',
-  'Turmeric',
-  'Apple',
-  'Banana',
-  'Mango',
-];
-
-function getDateRange(range, baseDateStr) {
-  const base = baseDateStr ? new Date(baseDateStr) : new Date();
-  const to = base.toISOString().slice(0, 10);
-  const fromDate = new Date(base);
-  if (range === '30d') {
-    fromDate.setDate(fromDate.getDate() - 30);
-  } else {
-    fromDate.setDate(fromDate.getDate() - 5);
-  }
-  const from = fromDate.toISOString().slice(0, 10);
-  return { from, to };
-}
 
 export default function MarketPricesPage() {
   const { t } = useTranslation();
@@ -102,11 +67,6 @@ export default function MarketPricesPage() {
   const [loadError, setLoadError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Historical price records for APMC Trend Chart
-  const [priceHistory, setPriceHistory] = useState([]);
-  const [historyRange, setHistoryRange] = useState('5d');
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-
   const [activeMarketPriceDetails, setActiveMarketPriceDetails] = useState(null);
 
   // 1. Fetch available APMC markets when state changes
@@ -121,10 +81,10 @@ export default function MarketPricesPage() {
         const list = Array.isArray(raw) ? raw : [];
         setAvailableMarkets(list);
 
-        // If currently selected market is not in this state's markets, reset market
+        // If currently selected market is not in this state's markets, reset market to ALL
         setSelectedMarket((prev) => {
           if (prev !== 'ALL' && !list.some((m) => m.market === prev)) {
-            return list[0]?.market || 'ALL';
+            return 'ALL';
           }
           return prev;
         });
@@ -158,17 +118,38 @@ export default function MarketPricesPage() {
     return Array.from(new Set(filtered.map((m) => m.market).filter(Boolean))).sort();
   }, [availableMarkets, selectedDistrict]);
 
-  // Handle State change: clear downstream filters
+  // Handle State change: clear all downstream filters
   const handleStateChange = (newState) => {
     setSelectedState(newState);
     setSelectedDistrict('ALL');
     setSelectedMarket('ALL');
+    setSelectedCrop('ALL');
+    setSelectedVariety('ALL');
+    setSelectedGrade('ALL');
+    setSelectedTrend('ALL');
   };
 
-  // Handle District change: reset market
+  // Handle District change: reset downstream market, crop, variety, grade
   const handleDistrictChange = (newDistrict) => {
     setSelectedDistrict(newDistrict);
     setSelectedMarket('ALL');
+    setSelectedCrop('ALL');
+    setSelectedVariety('ALL');
+    setSelectedGrade('ALL');
+    setSelectedTrend('ALL');
+  };
+
+  // Handle Market change: reset variety and grade
+  const handleMarketChange = (newMarket) => {
+    setSelectedMarket(newMarket);
+    setSelectedVariety('ALL');
+    setSelectedGrade('ALL');
+  };
+
+  // Handle Crop change: reset variety
+  const handleCropChange = (newCrop) => {
+    setSelectedCrop(newCrop);
+    setSelectedVariety('ALL');
   };
 
   // 2. Fetch live market benchmark prices
@@ -235,57 +216,10 @@ export default function MarketPricesPage() {
     };
   }, [selectedState, selectedDistrict, selectedMarket, selectedCrop, selectedDate, refreshKey, queryId, t]);
 
-  // 3. Fetch APMC-specific historical price series for MarketTrendChart
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadHistory() {
-      // Only fetch history when an APMC market is selected
-      if (selectedMarket === 'ALL') {
-        setPriceHistory([]);
-        return;
-      }
-
-      setIsLoadingHistory(true);
-      const cropForHistory = selectedCrop !== 'ALL'
-        ? selectedCrop
-        : (marketPrices[0]?.crop || 'Tomato');
-
-      const { from, to } = getDateRange(historyRange, selectedDate);
-
-      try {
-        const rawHistory = await marketService.getPriceHistory({
-          state: selectedState,
-          crop: cropForHistory,
-          market: selectedMarket,
-          from,
-          to,
-        });
-
-        if (!isMounted) return;
-        setPriceHistory(Array.isArray(rawHistory) ? rawHistory : []);
-      } catch {
-        if (!isMounted) return;
-        setPriceHistory([]);
-      } finally {
-        if (isMounted) {
-          setIsLoadingHistory(false);
-        }
-      }
-    }
-
-    loadHistory();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedState, selectedMarket, selectedCrop, historyRange, selectedDate, marketPrices]);
-
-  // Derive commodities list
+  // Derive commodities list strictly from actual live prices
   const cropList = useMemo(() => {
     const cropsFromPrices = marketPrices.map((m) => m.crop).filter(Boolean);
-    const combined = new Set([...cropsFromPrices, ...DEFAULT_CROPS]);
-    return Array.from(combined).sort();
+    return Array.from(new Set(cropsFromPrices)).sort();
   }, [marketPrices]);
 
   const varietyList = useMemo(() => {
@@ -294,6 +228,14 @@ export default function MarketPricesPage() {
       : marketPrices.filter((m) => m.crop?.toLowerCase() === selectedCrop.toLowerCase()).map((m) => m.variety).filter(Boolean);
     return Array.from(new Set(list)).sort();
   }, [marketPrices, selectedCrop]);
+
+  const gradeList = useMemo(() => {
+    return Array.from(new Set(marketPrices.map((m) => m.qualityGrade).filter(Boolean))).sort();
+  }, [marketPrices]);
+
+  const hasTrendData = useMemo(() => {
+    return marketPrices.some((m) => m.change != null || m.previousPrice != null);
+  }, [marketPrices]);
 
   // Filtered market records
   const filteredPrices = useMemo(() => {
@@ -408,10 +350,10 @@ export default function MarketPricesPage() {
         onDistrictChange={handleDistrictChange}
         districtList={districtList}
         selectedMarket={selectedMarket}
-        onMarketChange={setSelectedMarket}
+        onMarketChange={handleMarketChange}
         marketList={marketList}
         selectedCrop={selectedCrop}
-        onCropChange={setSelectedCrop}
+        onCropChange={handleCropChange}
         cropList={cropList}
         selectedDate={selectedDate}
         onDateChange={setSelectedDate}
@@ -422,27 +364,17 @@ export default function MarketPricesPage() {
         varietyList={varietyList}
         selectedTrend={selectedTrend}
         onTrendChange={setSelectedTrend}
+        hasTrendData={hasTrendData}
         selectedGrade={selectedGrade}
         onGradeChange={setSelectedGrade}
+        gradeList={gradeList}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onResetFilters={handleResetFilters}
         isLoadingMarkets={isLoadingMarkets}
       />
 
-      {/* APMC Historical Price Trend Chart (Phase 22.9.4) */}
-      {selectedMarket !== 'ALL' && (
-        <MarketTrendChart
-          history={priceHistory}
-          crop={selectedCrop !== 'ALL' ? selectedCrop : (filteredPrices[0]?.crop || '')}
-          market={selectedMarket}
-          range={historyRange}
-          onRangeChange={setHistoryRange}
-          isLoading={isLoadingHistory}
-        />
-      )}
-
-      {/* Main Content Area */}
+      {/* Main Content Area - Current Market Price Table / Grid */}
       {isLoadingPrices ? (
         <div className="agri-market-cards-grid" style={{ opacity: 0.7 }}>
           {[1, 2, 3, 4].map((n) => (
@@ -459,11 +391,17 @@ export default function MarketPricesPage() {
         </div>
       ) : filteredPrices.length === 0 ? (
         <EmptyState
-          title={t('marketPrices.noPrices', 'No market prices found')}
+          title={
+            marketPrices.length === 0 && selectedDistrict !== 'ALL' && selectedMarket === 'ALL' && marketList.length > 0
+              ? t('marketPrices.selectMandiForDistrict', 'Select an APMC Market in {{district}}', { district: selectedDistrict })
+              : t('marketPrices.noPrices', 'No market prices found')
+          }
           message={
-            selectedMarket === 'ALL'
-              ? t('marketPrices.selectApmcPrompt', 'Please select a specific APMC Mandi from the filters above to retrieve official benchmark rates.')
-              : t('marketPrices.noPricesDesc', 'No APMC mandi benchmark rates are currently reported for the selected filters. Check back soon for live updates.')
+            marketPrices.length === 0 && selectedDistrict !== 'ALL' && selectedMarket === 'ALL' && marketList.length > 0
+              ? t('marketPrices.districtCapNotice', 'The state-wide live feed returns the latest 200 records. Select a specific APMC / Mandi from the dropdown above to fetch rates for {{district}}.', { district: selectedDistrict })
+              : marketPrices.length === 0
+              ? t('marketPrices.noPricesDesc', 'No APMC mandi benchmark rates are currently reported for the selected filters. Check back soon for live updates.')
+              : t('marketPrices.noFilterPricesDesc', 'No APMC market records match your filter criteria. Try resetting or adjusting your search parameters.')
           }
           actionText={t('common.clearFilters', 'Reset Filters')}
           onAction={handleResetFilters}
@@ -487,14 +425,12 @@ export default function MarketPricesPage() {
         </div>
       )}
 
-      {/* Details Modal */}
+      {/* Row-specific Details & Historical Trend Modal */}
       {activeMarketPriceDetails && (
         <MarketPriceDetailsModal
           key={activeMarketPriceDetails.id}
-          marketPrice={{
-            ...activeMarketPriceDetails,
-            history: priceHistory.length > 0 ? priceHistory : activeMarketPriceDetails.history,
-          }}
+          marketPrice={activeMarketPriceDetails}
+          state={selectedState}
           onClose={() => setActiveMarketPriceDetails(null)}
           onCreateSale={handleCreateSale}
         />

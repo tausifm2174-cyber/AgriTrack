@@ -327,37 +327,22 @@
 /* Soil Records Card Grid (Card View) */
 .agri-soil-card-grid {
   display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-
-@media (min-width: 640px) {
-  .agri-soil-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1100px) {
-  .agri-soil-card-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1400px) {
-  .agri-soil-card-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 720px), 1fr));
+  gap: 1.5rem;
+  width: 100%;
 }
 
 .agri-soil-card {
   background-color: #ffffff;
   border: 1px solid var(--slate-200);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   transition: all var(--transition-fast);
   overflow: hidden;
+  width: 100%;
+  max-width: 850px;
 }
 
 .agri-soil-card:hover {
@@ -367,19 +352,53 @@
 }
 
 .agri-soil-card__header {
-  padding: 1.15rem 1.15rem 0.85rem 1.15rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--slate-100);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 1rem;
+}
+
+.agri-soil-card__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.agri-soil-farm-line {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--slate-500);
+  font-weight: 500;
+}
+
+.agri-soil-farm-icon {
+  color: var(--slate-400);
+  flex-shrink: 0;
+}
+
+.agri-soil-farm-name {
+  font-size: 0.8125rem;
+  color: var(--slate-500);
+  font-weight: 500;
+}
+
+.agri-soil-field-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--slate-900);
+  margin: 0;
+  line-height: 1.3;
 }
 
 .agri-soil-card__body {
-  padding: 1.15rem;
+  padding: 1.25rem 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1.15rem;
   flex: 1;
 }
 
@@ -414,10 +433,210 @@
 }
 
 .agri-soil-card__footer {
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1.5rem;
   background-color: var(--slate-50);
   border-top: 1px solid var(--slate-100);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   Phase 2: Farmer-Friendly Soil Health Design Elements
+   ========================================================================== */
+
+/* Hierarchy breadcrumb (Farm -> Field) */
+.agri-soil-hierarchy {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.agri-soil-hierarchy-arrow {
+  color: var(--slate-400);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* 4-Column Farmer-Friendly Metric Tile Grid */
+.agri-soil-card__farmer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.85rem;
+}
+
+@media (max-width: 768px) {
+  .agri-soil-card__farmer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .agri-soil-card__farmer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.agri-soil-tile {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.agri-soil-tile__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--slate-500);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.agri-soil-tile__value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--slate-800);
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+}
+
+/* Farmer-Friendly Status / Advisory Guidance */
+.agri-soil-guidance {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.agri-soil-guidance__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.agri-soil-guidance__text {
+  margin: 0;
+  flex: 1;
+  font-weight: 500;
+}
+
+.agri-soil-guidance--success {
+  background-color: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.agri-soil-guidance--warning {
+  background-color: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.agri-soil-guidance--danger {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+/* Farmer Notes Box */
+.agri-soil-card-notes {
+  background-color: var(--slate-50);
+  border-left: 3px solid var(--primary-500);
+  padding: 0.65rem 0.95rem;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-size: 0.85rem;
+  color: var(--slate-700);
+}
+
+.agri-soil-card-notes__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--slate-500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.agri-soil-card-notes__text {
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* Collapsible Advanced Section */
+.agri-soil-advanced-section {
+  border-top: 1px solid var(--slate-100);
+  padding-top: 0.75rem;
+}
+
+.agri-soil-advanced-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--slate-600);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.agri-soil-advanced-toggle:hover {
+  background-color: var(--slate-100);
+  color: var(--slate-800);
+}
+
+.agri-soil-advanced-content {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background-color: var(--slate-50);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--slate-200);
+}
+
+.agri-soil-advanced-helper {
+  font-size: 0.75rem;
+  color: var(--slate-500);
+  margin-bottom: 0.65rem;
+  line-height: 1.4;
+  font-style: italic;
+}
+
+.agri-soil-lab-indicator {
+  font-size: 0.7rem;
+  background-color: #dbeafe;
+  color: #1e40af;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.agri-soil-lab-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Form Advanced Accordion Card */
+.agri-form-advanced-card {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
 }

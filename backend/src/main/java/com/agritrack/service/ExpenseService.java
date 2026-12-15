@@ -325,7 +325,8 @@ public class ExpenseService {
             String cat = (String) row[0];
             BigDecimal sum = (BigDecimal) row[1];
             if (cat != null && sum != null) {
-                categorySums.put(cat.toLowerCase(), sum);
+                String key = "labor".equalsIgnoreCase(cat.trim()) ? "labour" : cat.trim().toLowerCase();
+                categorySums.merge(key, sum, BigDecimal::add);
             }
         }
 

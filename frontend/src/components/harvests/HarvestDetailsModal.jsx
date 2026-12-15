@@ -10,6 +10,7 @@ import {
   translateSeason,
   formatFieldName,
 } from '../../utils/displayLabels';
+import { navigateToFarm, navigateToField, navigateToCrop } from '../../utils/navigation';
 
 export default function HarvestDetailsModal({
   harvest,
@@ -35,12 +36,17 @@ export default function HarvestDetailsModal({
 
   const handleViewCrop = () => {
     onClose();
-    navigate(`/crops?crop=${encodeURIComponent(harvest.cropName)}`);
+    navigateToCrop(navigate, harvest.cropCycleId, harvest.fieldId);
   };
 
   const handleViewField = () => {
     onClose();
-    navigate(`/fields?farmId=${encodeURIComponent(harvest.farmId)}`);
+    navigateToField(navigate, harvest.fieldId, harvest.farmId);
+  };
+
+  const handleViewFarm = () => {
+    onClose();
+    navigateToFarm(navigate, harvest.farmId);
   };
 
   const gradeClass =
@@ -77,7 +83,22 @@ export default function HarvestDetailsModal({
               {translateCrop(harvest.cropName, t)} — {translateVariety(harvest.variety, t)}
             </h3>
             <p className="agri-modal-subtitle">
-              {t(`farms.demoNames.${harvest.farmId}`, harvest.farmName)} • {formatFieldName(harvest.fieldName, t)} ({translateSeason(harvest.season, t)} {t('crops.season', 'Season')})
+              <span
+                onClick={handleViewFarm}
+                style={{ cursor: harvest.farmId ? 'pointer' : 'default', textDecoration: harvest.farmId ? 'underline' : 'none', fontWeight: 600 }}
+                title={t('farms.farm', 'View Farm')}
+              >
+                {t(`farms.demoNames.${harvest.farmId}`, harvest.farmName)}
+              </span>
+              {' • '}
+              <span
+                onClick={handleViewField}
+                style={{ cursor: harvest.fieldId ? 'pointer' : 'default', textDecoration: harvest.fieldId ? 'underline' : 'none', fontWeight: 600 }}
+                title={t('fields.field', 'View Field')}
+              >
+                {formatFieldName(harvest.fieldName, t)}
+              </span>
+              {' '}({translateSeason(harvest.season, t)} {t('crops.season', 'Season')})
             </p>
           </div>
           <button
@@ -242,6 +263,10 @@ export default function HarvestDetailsModal({
             <Button variant="outline" size="sm" onClick={handleViewField} aria-label={t('navigation.fields', 'View Field')}>
               <Grid3X3 size={14} />
               <span>{t('navigation.fields', 'View Field')}</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleViewFarm} aria-label={t('farms.farm', 'View Farm')}>
+              <Warehouse size={14} />
+              <span>{t('farms.farm', 'View Farm')}</span>
             </Button>
             <Button variant="outline" size="sm" onClick={handleViewSales} aria-label={t('harvests.viewSales', 'View Linked Sales')}>
               <Receipt size={14} />

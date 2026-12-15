@@ -10,8 +10,6 @@ export default function RevenueSummaryCards({ sales = [] }) {
 
   const pendingRevenue = sales.reduce((acc, curr) => acc + (curr.balanceDue || 0), 0);
 
-  const collectedRevenue = sales.reduce((acc, curr) => acc + (curr.paidAmount || 0), 0);
-
   const completedCount = sales.filter((s) => s.status === 'COMPLETED').length;
 
   const avgPricePerQuintal =
@@ -25,12 +23,12 @@ export default function RevenueSummaryCards({ sales = [] }) {
           <Wallet size={22} />
         </div>
         <div className="agri-revenue-summary-card__content">
-          <span className="agri-revenue-summary-card__label">{t('revenue.totalRevenue', 'Total Revenue')}</span>
+          <span className="agri-revenue-summary-card__label">{t('revenue.totalRevenue', 'Money Earned from Sales')}</span>
           <span className="agri-revenue-summary-card__value">
             {formatCurrency(totalRevenue)}
           </span>
           <span className="agri-revenue-summary-card__subtext">
-            {formatCurrency(collectedRevenue)} {t('revenue.collected', 'collected')}
+            {t('revenue.totalRevenueSub', 'Total value of completed sales.')}
           </span>
         </div>
       </div>
@@ -41,7 +39,7 @@ export default function RevenueSummaryCards({ sales = [] }) {
           <Scale size={22} />
         </div>
         <div className="agri-revenue-summary-card__content">
-          <span className="agri-revenue-summary-card__label">{t('revenue.volumeRealized', 'Volume Realized')}</span>
+          <span className="agri-revenue-summary-card__label">{t('revenue.volumeRealized', 'Total Quantity Sold')}</span>
           <span className="agri-revenue-summary-card__value">
             {formatWeight(totalQuantityKg, 'kg')}
           </span>
@@ -57,7 +55,7 @@ export default function RevenueSummaryCards({ sales = [] }) {
           <TrendingUp size={22} />
         </div>
         <div className="agri-revenue-summary-card__content">
-          <span className="agri-revenue-summary-card__label">{t('revenue.avgRealizedPrice', 'Avg Realized Price')}</span>
+          <span className="agri-revenue-summary-card__label">{t('revenue.avgRealizedPrice', 'Average Selling Price')}</span>
           <span className="agri-revenue-summary-card__value">
             {formatCurrency(avgPricePerQuintal)}/q
           </span>
@@ -89,7 +87,7 @@ export default function RevenueSummaryCards({ sales = [] }) {
           <Clock size={22} />
         </div>
         <div className="agri-revenue-summary-card__content">
-          <span className="agri-revenue-summary-card__label">{t('revenue.pendingBalance', 'Pending Balance')}</span>
+          <span className="agri-revenue-summary-card__label">{t('revenue.pendingBalance', 'Pending Payments')}</span>
           <span
             className="agri-revenue-summary-card__value"
             style={{ color: pendingRevenue > 0 ? '#b45309' : 'var(--slate-800)' }}
@@ -97,7 +95,7 @@ export default function RevenueSummaryCards({ sales = [] }) {
             {formatCurrency(pendingRevenue)}
           </span>
           <span className="agri-revenue-summary-card__subtext">
-            {pendingRevenue > 0 ? t('revenue.buyerBalanceDue', 'Buyer balance due') : t('revenue.allSettled', 'All sales settled')}
+            {pendingRevenue > 0 ? t('revenue.buyerBalanceDue', 'Money buyers still need to pay you.') : t('revenue.allSettled', 'All sales settled')}
           </span>
         </div>
       </div>

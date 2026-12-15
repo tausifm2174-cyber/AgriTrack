@@ -1,12 +1,91 @@
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, PlusCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '../common';
 import MarketTrendChart from './MarketTrendChart';
 import { formatCurrency } from '../../utils/formatters';
 import { translateCrop, translateVariety } from '../../utils/displayLabels';
+import marketService from '../../services/marketService';
 
-export default function MarketPriceDetailsModal({ marketPrice, onClose, onCreateSale }) {
+function getDateRange(range, baseDateStr) {
+  const base = baseDateStr ? new Date(baseDateStr) : new Date();
+  const to = base.toISOString().slice(0, 10);
+  const fromDate = new Date(base);
+  if (range === '90d') {
+    fromDate.setDate(fromDate.getDate() - 90);
+  } else if (range === '30d') {
+    fromDate.setDate(fromDate.getDate() - 30);
+  } else {
+    fromDate.setDate(fromDate.getDate() - 5);
+  }
+  const from = fromDate.toISOString().slice(0, 10);
+  return { from, to };
+}
+
+export default function MarketPriceDetailsModal({
+  marketPrice,
+  state = 'Karnataka',
+  onClose,
+  onCreateSale,
+}) {
   const { t } = useTranslation();
+
+  const [historyRange, setHistoryRange] = useState('90d');
+  const [history, setHistory] = useState(marketPrice?.history || []);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  useEffect(() => {
+    if (!marketPrice?.crop || !marketPrice?.market) return;
+    let isMounted = true;
+
+    async function loadHistory() {
+      setIsLoadingHistory(true);
+      const { from, to } = getDateRange(historyRange, marketPrice.date);
+      const targetState =
+        marketPrice.state ||
+        state ||
+        (marketPrice.location ? marketPrice.location.split(',').pop().trim() : '') ||
+        'Karnataka';
+
+      try {
+        const rawHistory = await marketService.getPriceHistory({
+          state: targetState,
+          crop: marketPrice.crop,
+          variety: marketPrice.variety,
+          market: marketPrice.market,
+          from,
+          to,
+        });
+        if (isMounted) {
+          setHistory(Array.isArray(rawHistory) ? rawHistory : []);
+        }
+      } catch {
+        if (isMounted) {
+          setHistory([]);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingHistory(false);
+        }
+      }
+    }
+
+    loadHistory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    marketPrice?.crop,
+    marketPrice?.variety,
+    marketPrice?.market,
+    marketPrice?.state,
+    marketPrice?.date,
+    marketPrice?.location,
+    historyRange,
+    state,
+  ]);
+
   if (!marketPrice) return null;
 
   const isRising = marketPrice.trend === 'RISING';
@@ -35,19 +114,23 @@ export default function MarketPriceDetailsModal({ marketPrice, onClose, onCreate
               <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--slate-500)', fontFamily: 'monospace' }}>
                 {marketPrice.id}
               </span>
-              <span className={`agri-trend-pill ${trendClass}`}>
-                <span>
-                  {isRising
-                    ? t('marketPrices.rising', 'Rising')
-                    : isFalling
-                      ? t('marketPrices.falling', 'Falling')
-                      : t('marketPrices.stable', 'Stable')}{' '}
-                  {t('marketPrices.priceTrend', 'Trend')}
+              {(marketPrice.change != null || marketPrice.previousPrice != null) && (
+                <span className={`agri-trend-pill ${trendClass}`}>
+                  <span>
+                    {isRising
+                      ? t('marketPrices.rising', 'Rising')
+                      : isFalling
+                        ? t('marketPrices.falling', 'Falling')
+                        : t('marketPrices.stable', 'Stable')}{' '}
+                    {t('marketPrices.priceTrend', 'Trend')}
+                  </span>
                 </span>
-              </span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                {t('harvests.quality', 'Grade')} {marketPrice.qualityGrade}
-              </span>
+              )}
+              {marketPrice.qualityGrade && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
+                  {t('harvests.quality', 'Grade')} {marketPrice.qualityGrade}
+                </span>
+              )}
             </div>
             <h3 id="market-modal-title" className="agri-modal-title">
               {translateCrop(marketPrice.crop, t)} ({translateVariety(marketPrice.variety, t)})
@@ -90,39 +173,68 @@ export default function MarketPriceDetailsModal({ marketPrice, onClose, onCreate
               </span>
             </div>
 
-            <div className="agri-market-detail-metric-card">
-              <span className="agri-market-detail-metric-card__label">{t('marketPrices.movement24h', '24h Movement')}</span>
-              <span
-                className="agri-market-detail-metric-card__value"
-                style={{ color: isRising ? '#059669' : isFalling ? '#dc2626' : 'var(--slate-700)' }}
-              >
-                {marketPrice.change != null ? `${isRising ? '+' : ''}₹${marketPrice.change}` : '—'}
-              </span>
-              <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
-                {marketPrice.previousPrice != null
-                  ? `${isRising ? '+' : ''}${marketPrice.changePercent}% ${t('marketPrices.from', 'from')} ₹${marketPrice.previousPrice}`
-                  : t('marketPrices.noPriorTrading', 'No prior trading record')}
-              </span>
-            </div>
+            {marketPrice.change != null && (
+              <div className="agri-market-detail-metric-card">
+                <span className="agri-market-detail-metric-card__label">{t('marketPrices.movement24h', '24h Movement')}</span>
+                <span
+                  className="agri-market-detail-metric-card__value"
+                  style={{ color: isRising ? '#059669' : isFalling ? '#dc2626' : 'var(--slate-700)' }}
+                >
+                  {`${isRising ? '+' : ''}₹${marketPrice.change}`}
+                </span>
+                <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
+                  {marketPrice.previousPrice != null
+                    ? `${isRising ? '+' : ''}${marketPrice.changePercent}% ${t('marketPrices.from', 'from')} ₹${marketPrice.previousPrice}`
+                    : ''}
+                </span>
+              </div>
+            )}
 
-            <div className="agri-market-detail-metric-card">
-              <span className="agri-market-detail-metric-card__label">{t('marketPrices.terminalArrivals', 'Terminal Arrivals')}</span>
-              <span className="agri-market-detail-metric-card__value">
-                {marketPrice.arrivalVolumeQ != null ? `${marketPrice.arrivalVolumeQ} q` : t('common.notAvailable', 'N/A')}
-              </span>
-              <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
-                {marketPrice.minPrice != null && marketPrice.maxPrice != null
-                  ? `${t('marketPrices.dayRange', 'Range')}: ₹${marketPrice.minPrice} – ₹${marketPrice.maxPrice}`
-                  : t('marketPrices.singleRateReported', 'Single auction rate reported')}
-              </span>
-            </div>
+            {marketPrice.minPrice != null && marketPrice.maxPrice != null && (
+              <div className="agri-market-detail-metric-card">
+                <span className="agri-market-detail-metric-card__label">{t('marketPrices.dayRange', 'Day Range')}</span>
+                <span className="agri-market-detail-metric-card__value" style={{ fontSize: '1.1rem' }}>
+                  ₹{Number(marketPrice.minPrice).toLocaleString('en-IN')} – ₹{Number(marketPrice.maxPrice).toLocaleString('en-IN')}
+                </span>
+                <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
+                  {t('marketPrices.minMaxRange', 'Min – Max auction range')}
+                </span>
+              </div>
+            )}
+
+            {marketPrice.arrivalVolumeQ != null ? (
+              <div className="agri-market-detail-metric-card">
+                <span className="agri-market-detail-metric-card__label">{t('marketPrices.terminalArrivals', 'Terminal Arrivals')}</span>
+                <span className="agri-market-detail-metric-card__value">
+                  {marketPrice.arrivalVolumeQ} q
+                </span>
+                <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
+                  {t('marketPrices.reportedVolume', 'Reported market arrivals')}
+                </span>
+              </div>
+            ) : (
+              <div className="agri-market-detail-metric-card">
+                <span className="agri-market-detail-metric-card__label">{t('harvests.quality', 'Quality Grade')}</span>
+                <span className="agri-market-detail-metric-card__value" style={{ fontSize: '1.1rem' }}>
+                  {marketPrice.qualityGrade || 'Standard'}
+                </span>
+                <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
+                  {t('marketPrices.bulletinDate', 'Bulletin')}: {marketPrice.date}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Historical Trend Chart */}
           <MarketTrendChart
-            history={marketPrice.history}
+            history={history}
             crop={marketPrice.crop}
+            variety={marketPrice.variety}
             market={marketPrice.market}
+            range={historyRange}
+            onRangeChange={setHistoryRange}
+            isLoading={isLoadingHistory}
+            benchmarkRate={marketPrice.pricePerQuintal}
           />
 
           {/* Market & Source Info */}

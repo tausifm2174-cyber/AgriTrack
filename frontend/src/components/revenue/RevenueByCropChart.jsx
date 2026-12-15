@@ -43,9 +43,9 @@ export default function RevenueByCropChart({ sales = [] }) {
     <div className="agri-revenue-chart-box">
       <div className="agri-revenue-chart-box__header">
         <div>
-          <span className="agri-revenue-chart-box__title">{t('revenue.cropWiseRevenue', 'Crop-Wise Revenue Distribution')}</span>
+          <span className="agri-revenue-chart-box__title">{t('revenue.cropWiseRevenue', 'Income by Crop')}</span>
           <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-            {t('revenue.grossRealizationDesc', 'Gross commercial realization across standing and harvested crops')}
+            {t('revenue.grossRealizationDesc', 'Total sales money earned from each crop')}
           </p>
         </div>
         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-600)' }}>

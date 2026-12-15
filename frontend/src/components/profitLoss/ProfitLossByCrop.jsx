@@ -16,7 +16,7 @@ export default function ProfitLossByCrop({ cropSummaries = [], sales = [], expen
       <div className="agri-pl-panel__header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Sprout size={18} style={{ color: 'var(--primary-700)' }} />
-          <h3 className="agri-pl-panel__title">{t('profitLoss.profitByCrop', 'Crop-Wise Financial Performance')}</h3>
+          <h3 className="agri-pl-panel__title">{t('profitLoss.profitByCrop', 'Profit by Crop')}</h3>
         </div>
         <span style={{ fontSize: '0.75rem', color: 'var(--slate-500)', fontWeight: 600 }}>
           {t('profitLoss.activeCropsCount', '{{count}} Active Crops', { count: cropList.length })}
@@ -33,10 +33,10 @@ export default function ProfitLossByCrop({ cropSummaries = [], sales = [], expen
             <thead>
               <tr>
                 <th>{t('crops.crop', 'Crop')}</th>
-                <th>{t('revenue.totalRevenue', 'Revenue')}</th>
-                <th>{t('expenses.title', 'Expenses')}</th>
-                <th>{t('profitLoss.netProfit', 'Net Profit / Loss')}</th>
-                <th>{t('profitLoss.margin', 'Margin')}</th>
+                <th>{t('profitLoss.totalRevenue', 'Money Earned')}</th>
+                <th>{t('profitLoss.totalExpenses', 'Money Spent')}</th>
+                <th>{t('profitLoss.netProfit', 'Profit After Expenses')}</th>
+                <th>{t('profitLoss.netMargin', 'Profit Percentage')}</th>
                 <th style={{ textAlign: 'right' }}>{t('common.actions', 'Action')}</th>
               </tr>
             </thead>

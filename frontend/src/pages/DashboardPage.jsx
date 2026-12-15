@@ -16,6 +16,7 @@ import financialService from '../services/financialService';
 import weatherService from '../services/weatherService';
 import advisoryService from '../services/advisoryService';
 import marketService from '../services/marketService';
+import cropPlanningService from '../services/cropPlanningService';
 
 // Adapters
 import {
@@ -28,6 +29,7 @@ import {
   adaptWeatherSnapshot,
   adaptAdvisory,
   adaptMarketPrice,
+  adaptUpcomingScheduleTasks,
 } from '../utils/adapters';
 
 // Dashboard Components
@@ -42,6 +44,7 @@ import {
   FarmAlerts,
   RecentActivities,
   QuickActions,
+  UpcomingCropTasksCard,
 } from '../components/dashboard';
 
 import '../components/dashboard/dashboard.css';
@@ -78,6 +81,8 @@ export default function DashboardPage() {
   const [weatherSnapshot, setWeatherSnapshot] = useState(null);
   const [advisories, setAdvisories] = useState([]);
   const [marketPrices, setMarketPrices] = useState([]);
+  const [upcomingCropTasks, setUpcomingCropTasks] = useState([]);
+  const [linkedScheduleActivityIds, setLinkedScheduleActivityIds] = useState(() => new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -99,6 +104,8 @@ export default function DashboardPage() {
           monthlyTrendRes,
           marketPricesRes,
           advisoriesRes,
+          upcomingTasksRes,
+          schedulesRes,
         ] = await Promise.allSettled([
           farmService.getAllFarms(),
           fieldService.getAllFields(),
@@ -106,8 +113,10 @@ export default function DashboardPage() {
           activityService.getAllActivities(),
           financialService.getProfitLossSummary(),
           financialService.getMonthlyTrend(),
-          marketService.getMarketPrices(),
+          marketService.getMarketPrices({ state: 'Karnataka' }),
           advisoryService.getAllAdvisories({ status: 'ACTIVE' }),
+          cropPlanningService.getUpcomingTasks(7),
+          cropPlanningService.getUserSchedules(),
         ]);
 
         if (!isMounted) return;
@@ -167,6 +176,23 @@ export default function DashboardPage() {
         // Process Advisories
         const rawAdv = advisoriesRes.status === 'fulfilled' && Array.isArray(advisoriesRes.value) ? advisoriesRes.value : [];
         setAdvisories(rawAdv.map(adaptAdvisory).filter(Boolean));
+
+        // Process Upcoming Crop Schedule Tasks & linked Activity IDs (for deduplication)
+        const rawUpcomingTasks = upcomingTasksRes.status === 'fulfilled'
+          ? (upcomingTasksRes.value?.data || upcomingTasksRes.value || [])
+          : [];
+        setUpcomingCropTasks(adaptUpcomingScheduleTasks(Array.isArray(rawUpcomingTasks) ? rawUpcomingTasks : []));
+
+        const rawSchedules = schedulesRes.status === 'fulfilled'
+          ? (schedulesRes.value?.data || schedulesRes.value || [])
+          : [];
+        const linkedIds = new Set();
+        (Array.isArray(rawSchedules) ? rawSchedules : []).forEach((s) => {
+          (s?.tasks || []).forEach((tsk) => {
+            if (tsk?.linkedActivityId != null) linkedIds.add(String(tsk.linkedActivityId));
+          });
+        });
+        setLinkedScheduleActivityIds(linkedIds);
 
         // Fetch Weather for Primary Farm
         if (adaptedFarms.length > 0) {
@@ -242,10 +268,10 @@ export default function DashboardPage() {
     }));
   }, [crops]);
 
-  // Upcoming Activities (Pending / In Progress)
+  // Upcoming Activities (Pending / In Progress, excluding activities already linked to schedule tasks)
   const upcomingActivities = useMemo(() => {
     return activities
-      .filter((a) => a.status !== 'Completed')
+      .filter((a) => a.status !== 'Completed' && !linkedScheduleActivityIds.has(String(a.id)))
       .slice(0, 4)
       .map((act) => ({
         id: act.id,
@@ -258,7 +284,7 @@ export default function DashboardPage() {
         time: act.time || 'All Day',
         notes: act.notes || '',
       }));
-  }, [activities]);
+  }, [activities, linkedScheduleActivityIds]);
 
   // Recent Activities
   const recentActivities = useMemo(() => {
@@ -298,17 +324,34 @@ export default function DashboardPage() {
     return [...fromAdvisories, ...fromNotifications].slice(0, 5);
   }, [advisories, notifications]);
 
-  // Market Prices formatted for card
+  // Dynamic current agricultural season label
+  const currentSeasonLabel = useMemo(() => {
+    const activeCrop = crops.find((c) => c.status === 'Active' && c.season);
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    if (activeCrop?.season) {
+      return `${activeCrop.season} ${year}`;
+    }
+    if (month >= 6 && month <= 10) return `Kharif ${year}`;
+    if (month >= 11 || month <= 3) return `Rabi ${month >= 11 ? `${year}-${String(year + 1).slice(-2)}` : `${year - 1}-${String(year).slice(-2)}`}`;
+    return `Zaid ${year}`;
+  }, [crops]);
+
+  // Market Prices formatted for card (uses live Karnataka Mandi data)
   const formattedMarketPrices = useMemo(() => {
     return marketPrices.slice(0, 4).map((p) => ({
       id: p.id,
-      crop: p.cropName || p.commodity || '',
+      crop: p.cropName || p.crop || '',
       variety: p.variety || '',
-      mandi: p.market || p.mandi || 'APMC Mandi',
-      minRate: p.minPrice != null ? p.minPrice : 0,
-      maxRate: p.maxPrice != null ? p.maxPrice : 0,
-      unit: `₹${p.modalPrice != null ? p.modalPrice : 0}/${p.priceUnit || 'q'}`,
-      change: p.trend || '+0.0%',
+      mandi: p.marketName || p.market || 'APMC Mandi',
+      minRate: p.minPrice != null ? p.minPrice : null,
+      maxRate: p.maxPrice != null ? p.maxPrice : null,
+      pricePerKg: p.pricePerKg != null ? p.pricePerKg : null,
+      date: p.date || p.priceDate || '',
+      unit: `₹${p.pricePerQuintal != null ? Number(p.pricePerQuintal).toLocaleString('en-IN') : 0}/q`,
+      hasRealTrend: p.change != null,
+      change: p.change != null ? `${p.change > 0 ? '+' : ''}₹${p.change}` : null,
     }));
   }, [marketPrices]);
 
@@ -413,7 +456,7 @@ export default function DashboardPage() {
           <KpiCard
             title={`${t('navigation.expenses', 'Expenses')} / ${t('navigation.revenue', 'Revenue')}`}
             value={`${formatCurrency(totalExpenses)} / ${formatCurrency(totalRevenue)}`}
-            subValue={t('dashboard.currentSeasonRabi', 'Current Season (Rabi 2025-26)')}
+            subValue={currentSeasonLabel}
             icon={<Wallet size={20} aria-hidden="true" />}
             iconColor="amber"
             badge={t('common.status', 'Status')}
@@ -463,6 +506,11 @@ export default function DashboardPage() {
       <section className="agri-dash-row agri-dash-row--1-1" aria-label={t('dashboard.activeCrops', 'Active Crops')}>
         <CropSummary crops={summaryCrops} />
         <RecentActivities activities={recentActivities} />
+      </section>
+
+      {/* 5b. Upcoming Crop Lifecycle Tasks */}
+      <section aria-label={t('dashboard.upcomingCropTasks.title', 'Upcoming Crop Lifecycle Tasks')}>
+        <UpcomingCropTasksCard tasks={upcomingCropTasks} />
       </section>
 
       {/* 6. Quick Actions */}

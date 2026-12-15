@@ -36,8 +36,13 @@ public class SoilRecordRequest {
     @DecimalMax(value = "100.00", message = "Moisture cannot exceed 100%")
     private BigDecimal moisture;
 
-    @NotNull(message = "Recorded date is required")
     private LocalDate recordedAt;
+
+    @Size(max = 50, message = "Soil condition cannot exceed 50 characters")
+    private String soilCondition;
+
+    @Size(max = 50, message = "Drainage cannot exceed 50 characters")
+    private String drainage;
 
     private String notes;
 
@@ -54,6 +59,36 @@ public class SoilRecordRequest {
         this.moisture = moisture;
         this.recordedAt = recordedAt;
         this.notes = notes;
+    }
+
+    public SoilRecordRequest(String soilType, BigDecimal ph, BigDecimal nitrogen, BigDecimal phosphorus, BigDecimal potassium, BigDecimal organicMatter, BigDecimal moisture, LocalDate recordedAt, String soilCondition, String drainage, String notes) {
+        this.soilType = soilType;
+        this.ph = ph;
+        this.nitrogen = nitrogen;
+        this.phosphorus = phosphorus;
+        this.potassium = potassium;
+        this.organicMatter = organicMatter;
+        this.moisture = moisture;
+        this.recordedAt = recordedAt;
+        this.soilCondition = soilCondition;
+        this.drainage = drainage;
+        this.notes = notes;
+    }
+
+    public String getSoilCondition() {
+        return soilCondition;
+    }
+
+    public void setSoilCondition(String soilCondition) {
+        this.soilCondition = soilCondition;
+    }
+
+    public String getDrainage() {
+        return drainage;
+    }
+
+    public void setDrainage(String drainage) {
+        this.drainage = drainage;
     }
 
     public String getSoilType() {

@@ -52,17 +52,26 @@ export default function MarketPriceCard({ marketPrices = [] }) {
                   {translateCrop(item.crop, t)} {item.variety ? `(${translateVariety(item.variety, t)})` : ''}
                 </h4>
                 <p className="agri-market-item__crop-sub">
-                  {item.mandi} • {t('dashboard.range', 'Range')}: ₹{item.minRate} - ₹{item.maxRate}
+                  {item.mandi}
+                  {item.minRate != null && item.maxRate != null
+                    ? ` • ${t('dashboard.range', 'Range')}: ₹${item.minRate} - ₹${item.maxRate}`
+                    : ''}
                 </p>
               </div>
             </div>
 
             <div className="agri-market-item__right">
               <span className="agri-market-item__price">{item.unit}</span>
-              <span className="agri-market-item__trend">
-                <TrendingUp size={13} aria-hidden="true" />
-                <span>{item.change}</span>
-              </span>
+              {item.hasRealTrend ? (
+                <span className="agri-market-item__trend">
+                  <TrendingUp size={13} aria-hidden="true" />
+                  <span>{item.change}</span>
+                </span>
+              ) : (
+                <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
+                  {item.pricePerKg != null ? `₹${Number(item.pricePerKg).toFixed(2)}/kg` : item.date}
+                </span>
+              )}
             </div>
           </div>
         ))

@@ -22,12 +22,12 @@ export default function ProfitLossSummaryCards({
           <Wallet size={22} />
         </div>
         <div className="agri-pl-summary-card__content">
-          <span className="agri-pl-summary-card__label">{t('revenue.totalRevenue', 'Total Revenue')}</span>
+          <span className="agri-pl-summary-card__label">{t('profitLoss.totalRevenue', 'Money Earned from Sales')}</span>
           <span className="agri-pl-summary-card__value" style={{ color: '#059669' }}>
             {formatCurrency(totalRevenue)}
           </span>
           <span className="agri-pl-summary-card__subtext">
-            {t('profitLoss.recognizedSales', 'Recognized gross sales')}
+            {t('profitLoss.recognizedSales', 'Total value of completed sales.')}
           </span>
         </div>
       </div>
@@ -38,12 +38,12 @@ export default function ProfitLossSummaryCards({
           <CreditCard size={22} />
         </div>
         <div className="agri-pl-summary-card__content">
-          <span className="agri-pl-summary-card__label">{t('profitLoss.totalExpenses', 'Total Expenses')}</span>
+          <span className="agri-pl-summary-card__label">{t('profitLoss.totalExpenses', 'Money Spent')}</span>
           <span className="agri-pl-summary-card__value" style={{ color: '#dc2626' }}>
             {formatCurrency(totalExpenses)}
           </span>
           <span className="agri-pl-summary-card__subtext">
-            {t('profitLoss.operationalCosts', 'Operational input costs')}
+            {t('profitLoss.operationalCosts', 'Seeds, fertilizer, labor and other farm expenses.')}
           </span>
         </div>
       </div>
@@ -58,7 +58,7 @@ export default function ProfitLossSummaryCards({
           {isProfitable ? <TrendingUp size={22} /> : <TrendingDown size={22} />}
         </div>
         <div className="agri-pl-summary-card__content">
-          <span className="agri-pl-summary-card__label">{t('profitLoss.netProfit', 'Net Profit')}</span>
+          <span className="agri-pl-summary-card__label">{t('profitLoss.netProfit', 'Profit After Expenses')}</span>
           <span
             className="agri-pl-summary-card__value"
             style={{ color: isProfitable ? '#059669' : '#dc2626' }}
@@ -66,7 +66,7 @@ export default function ProfitLossSummaryCards({
             {isProfitable ? `+${formatCurrency(netProfit)}` : formatCurrency(netProfit)}
           </span>
           <span className="agri-pl-summary-card__subtext">
-            {isProfitable ? t('profitLoss.profitRealized', 'Profit ↑ Realized') : t('profitLoss.lossIncurred', 'Loss ↓ Incurred')}
+            {isProfitable ? t('profitLoss.profitRealized', 'Money remaining after recorded expenses.') : t('profitLoss.lossIncurred', 'Expenses exceeded sales.')}
           </span>
         </div>
       </div>
@@ -77,7 +77,7 @@ export default function ProfitLossSummaryCards({
           <Percent size={22} />
         </div>
         <div className="agri-pl-summary-card__content">
-          <span className="agri-pl-summary-card__label">{t('profitLoss.netMargin', 'Net Margin')}</span>
+          <span className="agri-pl-summary-card__label">{t('profitLoss.netMargin', 'Profit Percentage')}</span>
           <span
             className="agri-pl-summary-card__value"
             style={{ color: isProfitable ? '#2563eb' : '#dc2626' }}
@@ -85,7 +85,7 @@ export default function ProfitLossSummaryCards({
             {formatPercentage(netMargin)}
           </span>
           <span className="agri-pl-summary-card__subtext">
-            {t('profitLoss.profitMarginSales', 'Profit margin on sales')}
+            {t('profitLoss.profitMarginSales', 'Profit share of total sales')}
           </span>
         </div>
       </div>
@@ -96,7 +96,7 @@ export default function ProfitLossSummaryCards({
           <Scale size={22} />
         </div>
         <div className="agri-pl-summary-card__content">
-          <span className="agri-pl-summary-card__label">{t('profitLoss.costPerQuintal', 'Cost per Quintal')}</span>
+          <span className="agri-pl-summary-card__label">{t('profitLoss.costPerQuintal', 'Cost to Produce 1 Quintal')}</span>
           <span className="agri-pl-summary-card__value">
             {formatCurrency(costPerQuintal)}/q
           </span>
@@ -112,7 +112,7 @@ export default function ProfitLossSummaryCards({
           <Tag size={22} />
         </div>
         <div className="agri-pl-summary-card__content">
-          <span className="agri-pl-summary-card__label">{t('profitLoss.mandiBenchmark', 'Mandi Benchmark')}</span>
+          <span className="agri-pl-summary-card__label">{t('profitLoss.mandiBenchmark', 'Current Market Price')}</span>
           <span className="agri-pl-summary-card__value" style={{ fontSize: '1.2rem' }}>
             {formatCurrency(averageMandiRate)}/q
           </span>

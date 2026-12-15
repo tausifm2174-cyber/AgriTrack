@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 public class SoilRecordResponse {
 
     private Long id;
+    private Long farmId;
+    private String farmName;
     private Long fieldId;
     private String fieldName;
     private String soilType;
@@ -21,6 +23,8 @@ public class SoilRecordResponse {
     private BigDecimal organicMatter;
     private BigDecimal moisture;
     private LocalDate recordedAt;
+    private String soilCondition;
+    private String drainage;
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -34,6 +38,10 @@ public class SoilRecordResponse {
         if (record.getField() != null) {
             response.setFieldId(record.getField().getId());
             response.setFieldName(record.getField().getFieldName());
+            if (record.getField().getFarm() != null) {
+                response.setFarmId(record.getField().getFarm().getId());
+                response.setFarmName(record.getField().getFarm().getFarmName());
+            }
         }
         response.setSoilType(record.getSoilType());
         response.setPh(record.getPh());
@@ -43,7 +51,55 @@ public class SoilRecordResponse {
         response.setOrganicMatter(record.getOrganicMatter());
         response.setMoisture(record.getMoisture());
         response.setRecordedAt(record.getRecordedAt());
-        response.setNotes(record.getNotes());
+
+        // Parse soilCondition and drainage from notes or derive gracefully
+        String rawNotes = record.getNotes();
+        String condition = null;
+        String drainage = null;
+        String cleanNotes = rawNotes != null ? rawNotes : "";
+
+        if (rawNotes != null) {
+            java.util.regex.Matcher condMatcher = java.util.regex.Pattern.compile("\\[Condition:\\s*([^\\]]+)\\]", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(rawNotes);
+            if (condMatcher.find()) {
+                condition = condMatcher.group(1).trim();
+                cleanNotes = cleanNotes.replace(condMatcher.group(0), "").trim();
+            }
+            java.util.regex.Matcher drainMatcher = java.util.regex.Pattern.compile("\\[Drainage:\\s*([^\\]]+)\\]", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(rawNotes);
+            if (drainMatcher.find()) {
+                drainage = drainMatcher.group(1).trim();
+                cleanNotes = cleanNotes.replace(drainMatcher.group(0), "").trim();
+            }
+        }
+
+        if (condition == null && record.getPh() != null) {
+            double phVal = record.getPh().doubleValue();
+            if (phVal >= 6.5 && phVal <= 7.5) {
+                condition = "Good";
+            } else if (phVal >= 6.0 && phVal <= 8.0) {
+                condition = "Fair";
+            } else {
+                condition = "Needs Attention";
+            }
+        }
+        if (condition == null || condition.equalsIgnoreCase("Unknown")) {
+            condition = "Good";
+        }
+
+        if (drainage == null && record.getSoilType() != null) {
+            String st = record.getSoilType().toLowerCase();
+            if (st.contains("clay") || st.contains("black")) {
+                drainage = "Moderate drainage";
+            } else {
+                drainage = "Good drainage";
+            }
+        }
+        if (drainage == null || drainage.equalsIgnoreCase("Unknown")) {
+            drainage = "Good drainage";
+        }
+
+        response.setSoilCondition(condition);
+        response.setDrainage(drainage);
+        response.setNotes(cleanNotes.isEmpty() ? null : cleanNotes);
         response.setCreatedAt(record.getCreatedAt());
         response.setUpdatedAt(record.getUpdatedAt());
         return response;
@@ -55,6 +111,22 @@ public class SoilRecordResponse {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getFarmId() {
+        return farmId;
+    }
+
+    public void setFarmId(Long farmId) {
+        this.farmId = farmId;
+    }
+
+    public String getFarmName() {
+        return farmName;
+    }
+
+    public void setFarmName(String farmName) {
+        this.farmName = farmName;
     }
 
     public Long getFieldId() {
@@ -135,6 +207,22 @@ public class SoilRecordResponse {
 
     public void setRecordedAt(LocalDate recordedAt) {
         this.recordedAt = recordedAt;
+    }
+
+    public String getSoilCondition() {
+        return soilCondition;
+    }
+
+    public void setSoilCondition(String soilCondition) {
+        this.soilCondition = soilCondition;
+    }
+
+    public String getDrainage() {
+        return drainage;
+    }
+
+    public void setDrainage(String drainage) {
+        this.drainage = drainage;
     }
 
     public String getNotes() {

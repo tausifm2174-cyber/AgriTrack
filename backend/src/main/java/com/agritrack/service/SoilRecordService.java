@@ -12,6 +12,7 @@ import com.agritrack.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -36,11 +37,27 @@ public class SoilRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + userEmail));
     }
 
+    private String buildNotesWithMetadata(SoilRecordRequest request) {
+        String baseNotes = request.getNotes() != null ? request.getNotes().trim() : "";
+        StringBuilder prefix = new StringBuilder();
+        if (request.getSoilCondition() != null && !request.getSoilCondition().isBlank() && !request.getSoilCondition().equalsIgnoreCase("Unknown")) {
+            prefix.append("[Condition: ").append(request.getSoilCondition().trim()).append("] ");
+        }
+        if (request.getDrainage() != null && !request.getDrainage().isBlank() && !request.getDrainage().equalsIgnoreCase("Unknown")) {
+            prefix.append("[Drainage: ").append(request.getDrainage().trim()).append("] ");
+        }
+        String combined = prefix.toString() + baseNotes;
+        return combined.isBlank() ? null : combined.trim();
+    }
+
     @Transactional
     public SoilRecordResponse createSoilRecord(Long fieldId, SoilRecordRequest request, String userEmail) {
         User user = getUserByEmail(userEmail);
         Field field = fieldRepository.findByIdAndFarmUserId(fieldId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Field not found with id: " + fieldId));
+
+        LocalDate recordedAt = request.getRecordedAt() != null ? request.getRecordedAt() : LocalDate.now();
+        String finalNotes = buildNotesWithMetadata(request);
 
         SoilRecord record = new SoilRecord(
                 field,
@@ -51,8 +68,8 @@ public class SoilRecordService {
                 request.getPotassium(),
                 request.getOrganicMatter(),
                 request.getMoisture(),
-                request.getRecordedAt(),
-                request.getNotes()
+                recordedAt,
+                finalNotes
         );
         SoilRecord saved = soilRecordRepository.save(record);
         return SoilRecordResponse.fromEntity(saved);
@@ -91,8 +108,10 @@ public class SoilRecordService {
         record.setPotassium(request.getPotassium());
         record.setOrganicMatter(request.getOrganicMatter());
         record.setMoisture(request.getMoisture());
-        record.setRecordedAt(request.getRecordedAt());
-        record.setNotes(request.getNotes());
+        if (request.getRecordedAt() != null) {
+            record.setRecordedAt(request.getRecordedAt());
+        }
+        record.setNotes(buildNotesWithMetadata(request));
 
         SoilRecord updated = soilRecordRepository.save(record);
         return SoilRecordResponse.fromEntity(updated);

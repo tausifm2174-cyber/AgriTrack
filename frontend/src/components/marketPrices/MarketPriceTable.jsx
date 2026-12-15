@@ -7,6 +7,11 @@ import { translateCrop, translateVariety } from '../../utils/displayLabels';
 export default function MarketPriceTable({ marketPrices, onViewDetails, onCreateSale }) {
   const { t } = useTranslation();
 
+  const hasPrevRate = marketPrices.some((mp) => mp.previousPrice != null);
+  const hasChange = marketPrices.some((mp) => mp.change != null);
+  const hasTrend = marketPrices.some((mp) => mp.change != null || mp.previousPrice != null);
+  const hasDayRange = marketPrices.some((mp) => mp.minPrice != null && mp.maxPrice != null);
+
   return (
     <div className="agri-market-table-container">
       <div className="agri-market-table-scroll">
@@ -17,9 +22,10 @@ export default function MarketPriceTable({ marketPrices, onViewDetails, onCreate
               <th>{t('marketPrices.mandiLocation', 'Mandi & Location')}</th>
               <th>{t('marketPrices.benchmarkQuintal', 'Benchmark / Quintal')}</th>
               <th>{t('marketPrices.priceKg', 'Price / Kg')}</th>
-              <th>{t('marketPrices.prevRate', 'Previous Rate')}</th>
-              <th>{t('marketPrices.change24h', '24h Change')}</th>
-              <th>{t('marketPrices.priceTrend', 'Trend')}</th>
+              {hasDayRange && <th>{t('marketPrices.dayRange', 'Day Range')}</th>}
+              {hasPrevRate && <th>{t('marketPrices.prevRate', 'Previous Rate')}</th>}
+              {hasChange && <th>{t('marketPrices.change24h', '24h Change')}</th>}
+              {hasTrend && <th>{t('marketPrices.priceTrend', 'Trend')}</th>}
               <th>{t('marketPrices.bulletinDate', 'Bulletin Date')}</th>
               <th style={{ textAlign: 'right' }}>{t('common.actions', 'Actions')}</th>
             </tr>
@@ -71,47 +77,62 @@ export default function MarketPriceTable({ marketPrices, onViewDetails, onCreate
                       ₹{Number(mp.pricePerKg).toFixed(2)}/kg
                     </span>
                   </td>
-                  <td>
-                    <span style={{ color: 'var(--slate-500)', fontSize: '0.85rem' }}>
-                      {mp.previousPrice != null ? `${formatCurrency(mp.previousPrice)}/q` : '—'}
-                    </span>
-                  </td>
-                  <td>
-                    {mp.change != null ? (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.2rem',
-                          fontWeight: 700,
-                          color: isRising ? '#059669' : isFalling ? '#dc2626' : 'var(--slate-600)',
-                        }}
-                      >
-                        {isRising ? '+' : ''}₹{mp.change}
-                        {mp.changePercent != null ? ` (${isRising ? '+' : ''}${mp.changePercent}%)` : ''}
-                      </div>
-                    ) : (
-                      <span style={{ color: 'var(--slate-400)', fontSize: '0.85rem' }}>—</span>
-                    )}
-                  </td>
-                  <td>
-                    <span className={`agri-trend-pill ${trendClass}`}>
-                      {isRising ? (
-                        <ArrowUpRight size={14} />
-                      ) : isFalling ? (
-                        <ArrowDownRight size={14} />
-                      ) : (
-                        <Minus size={14} />
-                      )}
-                      <span>
-                        {isRising
-                          ? t('marketPrices.rising', 'Rising')
-                          : isFalling
-                          ? t('marketPrices.falling', 'Falling')
-                          : t('marketPrices.stable', 'Stable')}
+                  {hasDayRange && (
+                    <td>
+                      <span style={{ whiteSpace: 'nowrap', color: 'var(--slate-600)', fontSize: '0.85rem' }}>
+                        {mp.minPrice != null && mp.maxPrice != null
+                          ? `${formatCurrency(mp.minPrice)} – ${formatCurrency(mp.maxPrice)}`
+                          : ''}
                       </span>
-                    </span>
-                  </td>
+                    </td>
+                  )}
+                  {hasPrevRate && (
+                    <td>
+                      <span style={{ color: 'var(--slate-500)', fontSize: '0.85rem' }}>
+                        {mp.previousPrice != null ? `${formatCurrency(mp.previousPrice)}/q` : ''}
+                      </span>
+                    </td>
+                  )}
+                  {hasChange && (
+                    <td>
+                      {mp.change != null && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.2rem',
+                            fontWeight: 700,
+                            color: isRising ? '#059669' : isFalling ? '#dc2626' : 'var(--slate-600)',
+                          }}
+                        >
+                          {isRising ? '+' : ''}₹{mp.change}
+                          {mp.changePercent != null ? ` (${isRising ? '+' : ''}${mp.changePercent}%)` : ''}
+                        </div>
+                      )}
+                    </td>
+                  )}
+                  {hasTrend && (
+                    <td>
+                      {mp.change != null && (
+                        <span className={`agri-trend-pill ${trendClass}`}>
+                          {isRising ? (
+                            <ArrowUpRight size={14} />
+                          ) : isFalling ? (
+                            <ArrowDownRight size={14} />
+                          ) : (
+                            <Minus size={14} />
+                          )}
+                          <span>
+                            {isRising
+                              ? t('marketPrices.rising', 'Rising')
+                              : isFalling
+                              ? t('marketPrices.falling', 'Falling')
+                              : t('marketPrices.stable', 'Stable')}
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                  )}
                   <td>
                     <span style={{ whiteSpace: 'nowrap', color: 'var(--slate-600)', fontSize: '0.85rem' }}>
                       {mp.date}

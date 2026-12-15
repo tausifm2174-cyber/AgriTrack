@@ -20,6 +20,7 @@ import {
 import { Button } from '../common';
 import IrrigationStatusBadge from './IrrigationStatusBadge';
 import IrrigationMethodPill from './IrrigationMethodPill';
+import { navigateToFarm, navigateToField, navigateToCrop } from '../../utils/navigation';
 
 /**
  * IrrigationDetailsModal Component
@@ -63,12 +64,17 @@ export default function IrrigationDetailsModal({
 
   const handleNavigateToField = () => {
     onClose();
-    navigate(`/fields?fieldId=${schedule.fieldId}`);
+    navigateToField(navigate, schedule.fieldId, schedule.farmId);
   };
 
   const handleNavigateToCrop = () => {
     onClose();
-    navigate(`/crops?fieldId=${schedule.fieldId}`);
+    navigateToCrop(navigate, schedule.cropCycleId, schedule.fieldId);
+  };
+
+  const handleNavigateToFarm = () => {
+    onClose();
+    navigateToFarm(navigate, schedule.farmId);
   };
 
   const handleNavigateToWeather = () => {
@@ -142,9 +148,33 @@ export default function IrrigationDetailsModal({
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-400)', textTransform: 'uppercase', fontWeight: 600 }}>
                 {t('navigation.farms')}
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem', fontWeight: 600, color: 'var(--slate-800)' }}>
-                <MapPin size={14} style={{ color: 'var(--primary-600)' }} aria-hidden="true" />
-                <span>{farmName}</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.2rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600, color: 'var(--slate-800)' }}>
+                  <MapPin size={14} style={{ color: 'var(--primary-600)' }} aria-hidden="true" />
+                  <span>{farmName}</span>
+                </div>
+                {schedule.farmId && (
+                  <button
+                    type="button"
+                    onClick={handleNavigateToFarm}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--primary-600)',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.2rem',
+                      padding: 0,
+                    }}
+                    title={t('common.viewDetails')}
+                  >
+                    <span>{t('common.viewDetails')}</span>
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
 

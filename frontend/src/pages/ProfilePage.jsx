@@ -88,8 +88,10 @@ export default function ProfilePage() {
       <ProfileHeader
         name={displayName}
         role={displayRole}
+        email={displayEmail}
         location={displayLocation}
         status={displayStatus}
+        avatarUrl={user?.profileImage || user?.avatar}
       />
 
       {/* Profile KPI Summary Cards */}

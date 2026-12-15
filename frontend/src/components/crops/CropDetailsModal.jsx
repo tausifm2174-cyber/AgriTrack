@@ -18,6 +18,7 @@ import { StatusBadge, Button } from '../common';
 import { formatAcres } from '../../utils/formatters';
 import CropLifecycleProgress from './CropLifecycleProgress';
 import cropService from '../../services/cropService';
+import { navigateToFarm, navigateToField, navigateToSoil } from '../../utils/navigation';
 import {
   translateCrop,
   translateVariety,
@@ -51,12 +52,17 @@ export default function CropDetailsModal({ crop, onClose, onEdit, onDelete }) {
 
   const handleGoToField = () => {
     onClose();
-    navigate('/fields');
+    navigateToField(navigate, crop.fieldId, crop.farmId);
+  };
+
+  const handleGoToFarm = () => {
+    onClose();
+    navigateToFarm(navigate, crop.farmId);
   };
 
   const handleGoToSoil = () => {
     onClose();
-    navigate(`/soil?fieldId=${encodeURIComponent(crop.fieldId)}`);
+    navigateToSoil(navigate, null, crop.fieldId);
   };
 
   const handleGoToCalendar = () => {
@@ -118,7 +124,25 @@ export default function CropDetailsModal({ crop, onClose, onEdit, onDelete }) {
               {translateCrop(crop.cropName, t)} {crop.variety ? `(${translateVariety(crop.variety, t)})` : ''}
             </h3>
             <p className="agri-modal-subtitle">
-              {formatFieldName(crop.fieldName, t)} {farmDisplayName ? `• ${farmDisplayName}` : ''}
+              <span
+                onClick={handleGoToField}
+                style={{ cursor: crop.fieldId ? 'pointer' : 'default', textDecoration: crop.fieldId ? 'underline' : 'none', fontWeight: 600 }}
+                title={t('fields.field', 'View Field')}
+              >
+                {formatFieldName(crop.fieldName, t)}
+              </span>
+              {farmDisplayName && (
+                <>
+                  {' • '}
+                  <span
+                    onClick={handleGoToFarm}
+                    style={{ cursor: crop.farmId ? 'pointer' : 'default', textDecoration: crop.farmId ? 'underline' : 'none', fontWeight: 600 }}
+                    title={t('farms.farm', 'View Farm')}
+                  >
+                    {farmDisplayName}
+                  </span>
+                </>
+              )}
             </p>
           </div>
           <button

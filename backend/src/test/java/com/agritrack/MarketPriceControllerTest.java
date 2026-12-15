@@ -164,6 +164,27 @@ class MarketPriceControllerTest {
         }
 
         @Test
+        @DisplayName("GET /market-prices/history with variety passes variety to service")
+        void shouldPassVarietyToPriceHistoryService() throws Exception {
+                MarketPriceHistoryResponse pt = new MarketPriceHistoryResponse(
+                                LocalDate.of(2026, 10, 16),
+                                new BigDecimal("42699.00"),
+                                new BigDecimal("37000.00"),
+                                new BigDecimal("44000.00"));
+
+                when(marketPriceService.getPriceHistory(any(), any(), any(), eq("Chali"), any(), any()))
+                                .thenReturn(List.of(pt));
+
+                mockMvc.perform(get(
+                                "/market-prices/history?state=Karnataka&crop=Arecanut&market=Siddapur%20APMC&variety=Chali&from=2026-10-10&to=2026-10-16")
+                                .header("Authorization", "Bearer " + farmerToken))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.success").value(true))
+                                .andExpect(jsonPath("$.data[0].date").value("2026-10-16"))
+                                .andExpect(jsonPath("$.data[0].price").value(42699.00));
+        }
+
+        @Test
         @DisplayName("GET /market-prices/history with malformed date returns HTTP 400")
         void shouldRejectMalformedDateInHistory() throws Exception {
                 mockMvc.perform(get(

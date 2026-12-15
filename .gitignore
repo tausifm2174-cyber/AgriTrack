@@ -60,5 +60,14 @@ application-secret.properties
 # OS & Temporary files
 .DS_Store
 Thumbs.db
+*.tmp
+
+# Playwright E2E artifacts
+playwright-report/
+**/playwright-report/
+test-results/
+**/test-results/
+.DS_Store
+Thumbs.db
 desktop.ini
 **/desktop.ini

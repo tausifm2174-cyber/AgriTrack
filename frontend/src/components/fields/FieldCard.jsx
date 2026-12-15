@@ -13,6 +13,7 @@ import {
   translateIrrigationMethod,
   formatFieldName,
 } from '../../utils/displayLabels';
+import { navigateToFarm, navigateToCrop, navigateToSoil } from '../../utils/navigation';
 
 /**
  * FieldCard component
@@ -23,11 +24,16 @@ export default function FieldCard({ field, onViewDetails }) {
   const navigate = useNavigate();
 
   const handleGoToSoil = () => {
-    navigate(`/soil?fieldId=${encodeURIComponent(field.id)}`);
+    navigateToSoil(navigate, null, field.id);
   };
 
   const handleGoToCrops = () => {
-    navigate(`/crops?fieldId=${encodeURIComponent(field.id)}`);
+    navigateToCrop(navigate, field.cropId, field.id);
+  };
+
+  const handleGoToFarm = (e) => {
+    e.stopPropagation();
+    navigateToFarm(navigate, field.farmId);
   };
 
   return (
@@ -38,7 +44,12 @@ export default function FieldCard({ field, onViewDetails }) {
           <h2 id={`field-title-${field.id}`} className="agri-field-card__name">
             {formatFieldName(field.name, t)}
           </h2>
-          <span className="agri-field-card__farm-name">
+          <span
+            className="agri-field-card__farm-name"
+            onClick={handleGoToFarm}
+            style={{ cursor: field.farmId ? 'pointer' : 'default' }}
+            title={field.farmId ? t('fields.farm', 'View Farm') : ''}
+          >
             <Warehouse size={12} aria-hidden="true" />
             <span>{field.farmName || t(`farms.demoNames.${field.farmId}`, field.farmName) || 'Assigned Farm'}</span>
           </span>
@@ -109,7 +120,7 @@ export default function FieldCard({ field, onViewDetails }) {
 
           <div className="agri-field-card__spec-item">
             <span className="agri-field-card__spec-label">{t('soil.moisture', 'Soil Moisture')}</span>
-            <span className="agri-field-card__spec-value">{field.soilMoisture || '38%'}</span>
+            <span className="agri-field-card__spec-value">{field.soilMoisture || t('common.notAvailable', '—')}</span>
           </div>
         </div>
 

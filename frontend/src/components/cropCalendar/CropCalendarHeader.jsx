@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Sprout, Plus, LayoutGrid, List } from 'lucide-react';
+import { Calendar, Sprout, Plus, LayoutGrid, List, Sparkles } from 'lucide-react';
 import { Button } from '../common';
 
 /**
@@ -50,6 +50,14 @@ export default function CropCalendarHeader({
             <span>{t('cropCalendar.timeline', 'Milestones List')}</span>
           </button>
         </div>
+
+        <Button
+          variant="outline"
+          icon={<Sparkles size={16} aria-hidden="true" />}
+          onClick={() => navigate('/recommendations')}
+        >
+          {t('recommendations.smartTitle', 'Smart Crop Recommendations')}
+        </Button>
 
         <Button
           variant="outline"

@@ -20,11 +20,13 @@ export default function ExpenseSummaryCards({ expenses = [], summary = null }) {
         .filter((e) => e.status === 'PENDING' || e.paymentStatus === 'PENDING')
         .reduce((acc, curr) => acc + (curr.amount || 0), 0);
 
-  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const now = new Date();
+  const currentMonthPrefix = now.toISOString().slice(0, 7);
+  const currentMonthLabel = now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const thisMonthExpenses = expenses
     .filter((e) => {
       const d = e.expenseDate || e.date || '';
-      return d.startsWith(currentMonthPrefix) || d.startsWith('2026-10');
+      return d.startsWith(currentMonthPrefix);
     })
     .reduce((acc, curr) => acc + (curr.amount || 0), 0);
 
@@ -39,12 +41,12 @@ export default function ExpenseSummaryCards({ expenses = [], summary = null }) {
           <CreditCard size={22} />
         </div>
         <div className="agri-expense-summary-card__content">
-          <span className="agri-expense-summary-card__label">{t('expenses.totalExpenses', 'Total Expenses')}</span>
+          <span className="agri-expense-summary-card__label">{t('expenses.totalExpenses', 'Money Spent')}</span>
           <span className="agri-expense-summary-card__value">
             {formatCurrency(totalAmount)}
           </span>
           <span className="agri-expense-summary-card__subtext">
-            {totalCount} {t('expenses.vouchersLogged', 'input vouchers logged')}
+            {t('expenses.vouchersLogged', 'Seeds, fertilizer, labor and other farm expenses.')}
           </span>
         </div>
       </div>
@@ -55,7 +57,7 @@ export default function ExpenseSummaryCards({ expenses = [], summary = null }) {
           <CheckCircle2 size={22} />
         </div>
         <div className="agri-expense-summary-card__content">
-          <span className="agri-expense-summary-card__label">{t('expenses.paidOutflows', 'Paid Outflows')}</span>
+          <span className="agri-expense-summary-card__label">{t('expenses.paidOutflows', 'Money Paid')}</span>
           <span className="agri-expense-summary-card__value" style={{ color: '#059669' }}>
             {formatCurrency(paidAmount)}
           </span>
@@ -71,7 +73,7 @@ export default function ExpenseSummaryCards({ expenses = [], summary = null }) {
           <Clock size={22} />
         </div>
         <div className="agri-expense-summary-card__content">
-          <span className="agri-expense-summary-card__label">{t('expenses.pendingPayables', 'Pending Payables')}</span>
+          <span className="agri-expense-summary-card__label">{t('expenses.pendingPayables', 'Pending Expenses')}</span>
           <span
             className="agri-expense-summary-card__value"
             style={{ color: pendingAmount > 0 ? '#b45309' : 'var(--slate-800)' }}
@@ -79,7 +81,7 @@ export default function ExpenseSummaryCards({ expenses = [], summary = null }) {
             {formatCurrency(pendingAmount)}
           </span>
           <span className="agri-expense-summary-card__subtext">
-            {pendingAmount > 0 ? t('expenses.vendorCreditPending', 'Vendor credit pending') : t('expenses.zeroDebt', 'Zero outstanding debt')}
+            {pendingAmount > 0 ? t('expenses.vendorCreditPending', 'Money you still need to pay vendors') : t('expenses.zeroDebt', 'Zero outstanding debt')}
           </span>
         </div>
       </div>
@@ -95,7 +97,7 @@ export default function ExpenseSummaryCards({ expenses = [], summary = null }) {
             {formatCurrency(thisMonthExpenses)}
           </span>
           <span className="agri-expense-summary-card__subtext">
-            October 2026 cycle
+            {currentMonthLabel}
           </span>
         </div>
       </div>

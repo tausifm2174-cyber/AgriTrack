@@ -5,6 +5,7 @@ import { X, FlaskConical, Droplets, Sprout, Trash2, AlertTriangle, Loader2, Edit
 import { StatusBadge, Button } from '../common';
 import { formatAcres } from '../../utils/formatters';
 import fieldService from '../../services/fieldService';
+import { navigateToFarm, navigateToCrop, navigateToSoil, navigateToIrrigation } from '../../utils/navigation';
 
 /**
  * FieldDetailsModal component
@@ -21,17 +22,22 @@ export default function FieldDetailsModal({ field, onClose, onDeleteField, onEdi
 
   const handleGoToSoil = () => {
     onClose();
-    navigate(`/soil?fieldId=${encodeURIComponent(field.id)}`);
+    navigateToSoil(navigate, null, field.id);
   };
 
   const handleGoToCrops = () => {
     onClose();
-    navigate(`/crops?fieldId=${encodeURIComponent(field.id)}`);
+    navigateToCrop(navigate, field.cropId, field.id);
   };
 
   const handleGoToIrrigation = () => {
     onClose();
-    navigate('/irrigation');
+    navigateToIrrigation(navigate, null, field.id);
+  };
+
+  const handleGoToFarm = () => {
+    onClose();
+    navigateToFarm(navigate, field.farmId);
   };
 
   const handleDelete = async () => {
@@ -71,7 +77,14 @@ export default function FieldDetailsModal({ field, onClose, onDeleteField, onEdi
               {field.name}
             </h3>
             <p className="agri-modal-subtitle">
-              {t('fields.farm', 'Located in')} {field.farmName || 'Assigned Farm'}
+              {t('fields.farm', 'Located in')}{' '}
+              <span
+                onClick={handleGoToFarm}
+                style={{ cursor: field.farmId ? 'pointer' : 'default', textDecoration: field.farmId ? 'underline' : 'none', fontWeight: 600 }}
+                title={t('fields.farm', 'View Farm')}
+              >
+                {field.farmName || 'Assigned Farm'}
+              </span>
             </p>
           </div>
           <button
@@ -185,6 +198,10 @@ export default function FieldDetailsModal({ field, onClose, onDeleteField, onEdi
               <div className="agri-detail-item">
                 <span className="agri-detail-label">{t('common.status', 'Status')}</span>
                 <span className="agri-detail-value">{field.status || 'Active'}</span>
+              </div>
+              <div className="agri-detail-item">
+                <span className="agri-detail-label">{t('soil.moisture', 'Soil Moisture')}</span>
+                <span className="agri-detail-value">{field.soilMoisture || t('common.notAvailable', '—')}</span>
               </div>
             </div>
           </div>

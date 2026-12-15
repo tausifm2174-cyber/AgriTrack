@@ -52,7 +52,7 @@ export default function CalendarFilters({
             onChange={(e) => onCropChange(e.target.value)}
           >
             <option value="">{t('common.all', 'All Crops')}</option>
-            {cropTypes.map((crop) => (
+            {[...new Set([...cropTypes, 'Tomato', 'Ragi', 'Groundnut', ...(selectedCrop ? [selectedCrop] : [])])].map((crop) => (
               <option key={crop} value={crop}>
                 {translateCrop(crop, t)}
               </option>
@@ -91,7 +91,9 @@ export default function CalendarFilters({
             <option value="lifecycle">{t('crops.lifecycleProgress', 'Crop Lifecycle Stage')}</option>
             <option value="fertilizer">{t('activityTypes.fertilization', 'Fertilizer & Nutrition')}</option>
             <option value="irrigation">{t('irrigation.title', 'Irrigation Pulse')}</option>
-            <option value="crop_protection">{t('activityTypes.spraying', 'Crop Protection & Weeding')}</option>
+            <option value="crop_protection">{t('activityTypes.spraying', 'Crop Protection & Scouting')}</option>
+            <option value="weed_management">{t('cropCalendar.categories.weedManagement', 'Weed Management')}</option>
+            <option value="field_inspection">{t('cropCalendar.categories.fieldInspection', 'Field Inspection')}</option>
             <option value="harvest">{t('stages.harvestReadiness', 'Harvest Window')}</option>
           </select>
         </div>
@@ -106,8 +108,13 @@ export default function CalendarFilters({
             onChange={(e) => onStatusChange(e.target.value)}
           >
             <option value="">{t('common.status', 'All Statuses')}</option>
+            <option value="Planned">{t('status.planned', 'Planned')}</option>
+            <option value="Postponed">{t('status.postponed', 'Postponed')}</option>
+            <option value="Conditional">{t('status.conditional', 'Conditional')}</option>
+            <option value="Overdue">{t('status.overdue', 'Overdue')}</option>
+            <option value="Skipped">{t('status.skipped', 'Skipped')}</option>
             <option value="Scheduled">{t('status.scheduled', 'Scheduled')}</option>
-            <option value="Upcoming">{t('status.planned', 'Upcoming')}</option>
+            <option value="Upcoming">{t('status.upcoming', 'Upcoming')}</option>
             <option value="Ready">{t('status.optimal', 'Ready')}</option>
             <option value="Completed">{t('status.completed', 'Completed')}</option>
           </select>

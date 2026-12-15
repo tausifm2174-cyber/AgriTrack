@@ -1,50 +1,50 @@
 import { useTranslation } from 'react-i18next';
-import { FlaskConical, CheckCircle2, AlertTriangle, Sparkles } from 'lucide-react';
+import { Layers, CheckCircle2, AlertTriangle, Droplets } from 'lucide-react';
 
 /**
  * SoilSummaryCards component
- * Displays high-level summary KPIs for soil test records and agronomic health.
+ * Displays high-level farmer-friendly summary KPIs for soil condition and health.
  */
 export default function SoilSummaryCards({ summary }) {
   const { t } = useTranslation();
   const {
-    fieldsTested = 8,
-    goodSoil = 5,
-    needsAttention = 1,
-    averagePh = 6.9,
+    fieldsTested = 0,
+    goodSoil = 0,
+    needsAttention = 0,
+    wellDrained = 0,
   } = summary || {};
 
   const cards = [
     {
       id: 'kpi-tested',
-      label: t('fields.title', 'Fields Tested'),
+      label: t('soil.kpiFields', 'Fields Monitored'),
       value: `${fieldsTested}`,
-      sub: t('soil.title', 'Laboratory coverage'),
-      icon: <FlaskConical size={22} aria-hidden="true" />,
+      sub: t('fields.title', 'Fields with soil records'),
+      icon: <Layers size={22} aria-hidden="true" />,
       colorClass: 'agri-soil-summary-icon--green',
     },
     {
       id: 'kpi-good',
-      label: t('status.good', 'Good Soil Profile'),
+      label: t('soil.kpiGood', 'Healthy Soil'),
       value: `${goodSoil}`,
-      sub: t('status.optimal', 'Optimal NPK & pH balance'),
+      sub: t('status.good', 'Good condition'),
       icon: <CheckCircle2 size={22} aria-hidden="true" />,
       colorClass: 'agri-soil-summary-icon--blue',
     },
     {
       id: 'kpi-attention',
-      label: t('status.needsAttention', 'Needs Attention'),
+      label: t('soil.kpiAttention', 'Needs Attention'),
       value: `${needsAttention}`,
-      sub: t('status.warning', 'Corrective action recommended'),
+      sub: t('status.warning', 'Review recommended'),
       icon: <AlertTriangle size={22} aria-hidden="true" />,
       colorClass: 'agri-soil-summary-icon--red',
     },
     {
-      id: 'kpi-ph',
-      label: t('soil.ph', 'Average Soil pH'),
-      value: `${averagePh} pH`,
-      sub: t('soil.optimalRange', 'Neutral & fertile range'),
-      icon: <Sparkles size={22} aria-hidden="true" />,
+      id: 'kpi-drainage',
+      label: t('soil.kpiDrainage', 'Well Drained'),
+      value: `${wellDrained}`,
+      sub: t('soil.drainageTypes.good', 'Good drainage'),
+      icon: <Droplets size={22} aria-hidden="true" />,
       colorClass: 'agri-soil-summary-icon--amber',
     },
   ];

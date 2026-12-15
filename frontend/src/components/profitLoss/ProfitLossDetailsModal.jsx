@@ -68,17 +68,17 @@ export default function ProfitLossDetailsModal({ detailItem, onClose }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
               <span className={`agri-margin-badge ${isProfitable ? 'agri-margin-badge--positive' : 'agri-margin-badge--negative'}`}>
-                {formatPercentage(detailItem.margin)} {t('profitLoss.margin', 'Margin')}
+                {formatPercentage(detailItem.margin)} {t('profitLoss.netMargin', 'Profit Percentage')}
               </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-                {isCrop ? t('profitLoss.agronomicCenter', 'Agronomic Cost Center') : t('profitLoss.holdingCenter', 'Holding Cost Center')}
+                {isCrop ? t('profitLoss.cropFinancials', 'Crop Financials') : t('profitLoss.farmFinancials', 'Farm Financials')}
               </span>
             </div>
             <h3 id="pl-modal-title" className="agri-modal-title">
               {title}
             </h3>
             <p className="agri-modal-subtitle">
-              {t('profitLoss.modalSubtitle', 'Net operational return and financial breakdown')}
+              {t('profitLoss.modalSubtitle', 'Money earned, money spent, and profit breakdown')}
             </p>
           </div>
           <button
@@ -97,60 +97,60 @@ export default function ProfitLossDetailsModal({ detailItem, onClose }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.85rem', backgroundColor: 'var(--slate-50)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--slate-200)' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-500)', textTransform: 'uppercase' }}>
-                {t('revenue.totalRevenue', 'Gross Revenue')}
+                {t('profitLoss.revenueEarned', 'Money Earned from Sales')}
               </span>
               <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#059669', marginTop: '0.2rem' }}>
                 {formatCurrency(detailItem.revenue)}
               </span>
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
-                {t('profitLoss.salesInvoicesCount', '{{count}} sales invoices', { count: detailItem.salesCount })}
+                {t('profitLoss.salesRecordsCount', '{{count}} sales records', { count: detailItem.salesCount })}
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-500)', textTransform: 'uppercase' }}>
-                {t('profitLoss.totalExpenses', 'Total Expenses')}
+                {t('profitLoss.moneySpent', 'Money Spent')}
               </span>
               <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#dc2626', marginTop: '0.2rem' }}>
                 {formatCurrency(detailItem.expense)}
               </span>
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
-                {t('profitLoss.vouchersCount', '{{count}} input vouchers', { count: detailItem.expenseCount })}
+                {t('profitLoss.expenseRecordsCount', '{{count}} expense records', { count: detailItem.expenseCount })}
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-500)', textTransform: 'uppercase' }}>
-                {t('profitLoss.netProfit', 'Net Operating Profit')}
+                {t('profitLoss.netProfit', 'Profit After Expenses')}
               </span>
               <span style={{ fontSize: '1.25rem', fontWeight: 800, color: isProfitable ? '#059669' : '#dc2626', marginTop: '0.2rem' }}>
                 {isProfitable ? `+${formatCurrency(detailItem.profit)}` : formatCurrency(detailItem.profit)}
               </span>
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                 {isProfitable ? <ArrowUpRight size={12} color="#059669" /> : <ArrowDownRight size={12} color="#dc2626" />}
-                {isProfitable ? t('profitLoss.positiveReturn', 'Positive Return') : t('profitLoss.deficit', 'Deficit')}
+                {isProfitable ? t('profitLoss.positiveReturn', 'Profit') : t('profitLoss.deficit', 'Loss')}
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-500)', textTransform: 'uppercase' }}>
-                {t('profitLoss.netMargin', 'Net Margin')}
+                {t('profitLoss.netMargin', 'Profit Percentage')}
               </span>
               <span style={{ fontSize: '1.25rem', fontWeight: 800, color: isProfitable ? '#2563eb' : '#dc2626', marginTop: '0.2rem' }}>
                 {formatPercentage(detailItem.margin)}
               </span>
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
-                {t('profitLoss.profitRatio', 'Profit ratio')}
+                {t('profitLoss.profitRatio', 'Profit share of sales')}
               </span>
             </div>
           </div>
 
           <div style={{ padding: '0.85rem 1rem', backgroundColor: '#ffffff', border: '1px solid var(--slate-200)', borderRadius: 'var(--radius-md)' }}>
             <h4 style={{ fontSize: '0.875rem', fontWeight: 700, margin: '0 0 0.4rem 0', color: 'var(--slate-800)' }}>
-              {t('profitLoss.contextHeading', 'Financial Context & Cost Allocation')}
+              {t('profitLoss.contextHeading', 'How This is Calculated')}
             </h4>
             <p style={{ margin: 0, fontSize: '0.825rem', color: 'var(--slate-600)', lineHeight: 1.5 }}>
-              {t('profitLoss.contextDesc', 'All expenses are logged via procurement vouchers linked directly to field parcels. Revenue is realized upon execution of commercial produce sales with registered buyers.')}
+              {t('profitLoss.contextDesc', 'All expenses are calculated from farm expense records. Money earned is calculated from completed produce sales.')}
             </p>
           </div>
         </div>

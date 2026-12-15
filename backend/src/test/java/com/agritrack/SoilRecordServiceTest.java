@@ -80,6 +80,30 @@ class SoilRecordServiceTest {
     }
 
     @Test
+    @DisplayName("createSoilRecord persists and parses farmer-friendly condition and drainage")
+    void shouldCreateSoilRecordWithFarmerConditionAndDrainage() {
+        when(userRepository.findByEmail("ramesh@example.com")).thenReturn(Optional.of(testUser));
+        when(fieldRepository.findByIdAndFarmUserId(500L, 10L)).thenReturn(Optional.of(testField));
+
+        SoilRecord farmerRecord = new SoilRecord(testField, "Loamy", null, null, null, null, null, null, LocalDate.now(), "[Condition: Good] [Drainage: Good drainage] Rich topsoil");
+        farmerRecord.setId(1001L);
+        when(soilRecordRepository.save(any(SoilRecord.class))).thenReturn(farmerRecord);
+
+        SoilRecordRequest request = new SoilRecordRequest();
+        request.setSoilType("Loamy");
+        request.setSoilCondition("Good");
+        request.setDrainage("Good drainage");
+        request.setNotes("Rich topsoil");
+
+        SoilRecordResponse response = soilRecordService.createSoilRecord(500L, request, "ramesh@example.com");
+
+        assertThat(response).isNotNull();
+        assertThat(response.getSoilCondition()).isEqualTo("Good");
+        assertThat(response.getDrainage()).isEqualTo("Good drainage");
+        assertThat(response.getNotes()).isEqualTo("Rich topsoil");
+    }
+
+    @Test
     @DisplayName("getSoilRecordsByField returns list of soil records")
     void shouldGetSoilRecordsByField() {
         when(userRepository.findByEmail("ramesh@example.com")).thenReturn(Optional.of(testUser));

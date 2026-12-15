@@ -20,7 +20,9 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -83,34 +85,63 @@ public class MarketPriceService {
                                                      LocalDate dateFrom,
                                                      LocalDate dateTo) {
         String cleanState = (state != null && !state.isBlank()) ? state.trim() : null;
-        String cleanCrop = (crop != null && !crop.isBlank()) ? crop.trim() : null;
-        String cleanMarket = (market != null && !market.isBlank()) ? market.trim() : null;
-        String cleanTrend = (trend != null && !trend.isBlank()) ? trend.trim() : null;
+        String cleanDistrict = (district != null && !district.isBlank() && !"ALL".equalsIgnoreCase(district.trim())) ? district.trim() : null;
+        String cleanCrop = (crop != null && !crop.isBlank() && !"ALL".equalsIgnoreCase(crop.trim())) ? crop.trim() : null;
+        String cleanMarket = (market != null && !market.isBlank() && !"ALL".equalsIgnoreCase(market.trim())) ? market.trim() : null;
+        String cleanTrend = (trend != null && !trend.isBlank() && !"ALL".equalsIgnoreCase(trend.trim())) ? trend.trim() : null;
 
         // Authoritative live Mandi provider path when state is supplied
         if (cleanState != null) {
-            // When district is provided without a market, or crop is missing, return empty list (no fabricated market selection)
-            if (cleanMarket == null || cleanCrop == null) {
+            List<MandiPriceDto> providerPrices;
+            try {
+                providerPrices = mandiApiClient.getPrices(cleanState, cleanCrop, cleanMarket, date);
+            } catch (Exception e) {
+                log.warn("Failed to fetch live Mandi prices for state={}, crop={}, market={}: {}",
+                        cleanState, cleanCrop, cleanMarket, e.getMessage());
                 return Collections.emptyList();
             }
 
-            List<MandiPriceDto> providerPrices = mandiApiClient.getPrices(cleanState, cleanCrop, cleanMarket, date);
             if (providerPrices == null || providerPrices.isEmpty()) {
                 return Collections.emptyList();
             }
 
-            // Mandatory defensive APMC isolation: strictly isolate records matching requested market
-            List<MandiPriceDto> isolated = providerPrices.stream()
-                    .filter(dto -> dto.getMarket() != null && dto.getMarket().trim().equalsIgnoreCase(cleanMarket))
-                    .toList();
+            // Defensive filtering
+            var stream = providerPrices.stream();
 
+            if (cleanMarket != null) {
+                stream = stream.filter(dto -> dto.getMarket() != null && dto.getMarket().trim().equalsIgnoreCase(cleanMarket));
+            }
+
+            if (cleanDistrict != null) {
+                stream = stream.filter(dto -> dto.getDistrict() != null && dto.getDistrict().trim().equalsIgnoreCase(cleanDistrict));
+            }
+
+            if (cleanCrop != null) {
+                stream = stream.filter(dto -> dto.getCommodity() != null && dto.getCommodity().trim().equalsIgnoreCase(cleanCrop));
+            }
+
+            if (date != null) {
+                stream = stream.filter(dto -> date.equals(dto.getArrivalDate()));
+            }
+
+            List<MandiPriceDto> isolated = stream.toList();
             if (isolated.isEmpty()) {
                 return Collections.emptyList();
             }
 
-            return isolated.stream()
-                    .map(dto -> mapToLiveResponse(dto, cleanState, cleanMarket))
+            // Map to live response with previous price & trend
+            boolean canLookupHistory = (cleanMarket != null && cleanCrop != null);
+            List<MarketPriceResponse> responses = isolated.stream()
+                    .map(dto -> mapToLiveResponse(dto, cleanState, cleanMarket, providerPrices, canLookupHistory))
                     .collect(Collectors.toList());
+
+            if (cleanTrend != null) {
+                responses = responses.stream()
+                        .filter(r -> r.getTrend() != null && r.getTrend().equalsIgnoreCase(cleanTrend))
+                        .collect(Collectors.toList());
+            }
+
+            return responses;
         }
 
         // Database-backed CRUD fallback when state is not supplied
@@ -133,6 +164,16 @@ public class MarketPriceService {
     public List<MarketPriceHistoryResponse> getPriceHistory(String state,
                                                             String crop,
                                                             String market,
+                                                            LocalDate from,
+                                                            LocalDate to) {
+        return getPriceHistory(state, crop, market, null, from, to);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MarketPriceHistoryResponse> getPriceHistory(String state,
+                                                            String crop,
+                                                            String market,
+                                                            String variety,
                                                             LocalDate from,
                                                             LocalDate to) {
         if (state == null || state.isBlank()) {
@@ -163,10 +204,33 @@ public class MarketPriceService {
             return Collections.emptyList();
         }
 
-        // Defensive APMC isolation and chronologically sorted output
-        return dtos.stream()
+        // 1. Exact APMC isolation
+        List<MandiPriceDto> list = dtos.stream()
                 .filter(dto -> dto.getMarket() != null && dto.getMarket().trim().equalsIgnoreCase(cleanMarket))
                 .filter(dto -> dto.getArrivalDate() != null)
+                .collect(Collectors.toList());
+
+        // 2. Scoped Variety filtering if specified
+        if (variety != null && !variety.isBlank() && !variety.equalsIgnoreCase("ALL")) {
+            String cleanVariety = variety.trim();
+            List<MandiPriceDto> varietyMatched = list.stream()
+                    .filter(dto -> dto.getVariety() != null && dto.getVariety().trim().equalsIgnoreCase(cleanVariety))
+                    .collect(Collectors.toList());
+            if (!varietyMatched.isEmpty()) {
+                list = varietyMatched;
+            }
+        }
+
+        // 3. Guarantee at most ONE data point per arrival date (deduplicate chronologically)
+        Map<LocalDate, MandiPriceDto> dateMap = new TreeMap<>();
+        for (MandiPriceDto dto : list) {
+            LocalDate d = dto.getArrivalDate();
+            if (!dateMap.containsKey(d) || (dto.getModalPrice() != null && dto.getModalPrice().compareTo(BigDecimal.ZERO) > 0)) {
+                dateMap.put(d, dto);
+            }
+        }
+
+        return dateMap.values().stream()
                 .map(dto -> new MarketPriceHistoryResponse(
                         dto.getArrivalDate(),
                         dto.getModalPrice() != null ? dto.getModalPrice().setScale(2, RoundingMode.HALF_UP) : null,
@@ -177,7 +241,11 @@ public class MarketPriceService {
                 .collect(Collectors.toList());
     }
 
-    private MarketPriceResponse mapToLiveResponse(MandiPriceDto dto, String cleanState, String cleanMarket) {
+    private MarketPriceResponse mapToLiveResponse(MandiPriceDto dto,
+                                                  String cleanState,
+                                                  String cleanMarket,
+                                                  List<MandiPriceDto> allProviderPrices,
+                                                  boolean canLookupHistory) {
         MarketPriceResponse response = new MarketPriceResponse();
         response.setId(dto.getId());
         response.setCropName(dto.getCommodity());
@@ -213,7 +281,7 @@ public class MarketPriceService {
         }
 
         // Calculate previous trading-day benchmark price and trend
-        populatePreviousPriceAndTrend(response, dto, cleanState, cleanMarket, modalPrice);
+        populatePreviousPriceAndTrend(response, dto, cleanState, cleanMarket != null ? cleanMarket : dto.getMarket(), modalPrice, allProviderPrices, canLookupHistory);
 
         return response;
     }
@@ -221,8 +289,10 @@ public class MarketPriceService {
     private void populatePreviousPriceAndTrend(MarketPriceResponse response,
                                                MandiPriceDto dto,
                                                String cleanState,
-                                               String cleanMarket,
-                                               BigDecimal currentPrice) {
+                                               String marketName,
+                                               BigDecimal currentPrice,
+                                               List<MandiPriceDto> allProviderPrices,
+                                               boolean canLookupHistory) {
         if (currentPrice == null || dto.getArrivalDate() == null || dto.getCommodity() == null) {
             response.setPreviousPrice(null);
             response.setPriceChange(null);
@@ -232,52 +302,74 @@ public class MarketPriceService {
         }
 
         LocalDate arrivalDate = dto.getArrivalDate();
-        LocalDate from = arrivalDate.minusDays(14);
-        LocalDate to = arrivalDate.minusDays(1);
 
-        try {
-            List<MandiPriceDto> history = mandiApiClient.getPriceHistory(cleanState, dto.getCommodity(), cleanMarket, from, to);
-            if (history != null && !history.isEmpty()) {
-                Optional<MandiPriceDto> prevOpt = history.stream()
-                        .filter(h -> h.getMarket() != null && h.getMarket().trim().equalsIgnoreCase(cleanMarket))
-                        .filter(h -> h.getArrivalDate() != null && h.getArrivalDate().isBefore(arrivalDate))
-                        .filter(h -> h.getModalPrice() != null && h.getModalPrice().compareTo(BigDecimal.ZERO) > 0)
-                        .max(Comparator.comparing(MandiPriceDto::getArrivalDate));
+        // 1. Try finding earlier record in allProviderPrices in memory
+        if (allProviderPrices != null) {
+            Optional<MandiPriceDto> prevInList = allProviderPrices.stream()
+                    .filter(h -> h.getMarket() != null && h.getMarket().trim().equalsIgnoreCase(marketName))
+                    .filter(h -> h.getCommodity() != null && h.getCommodity().trim().equalsIgnoreCase(dto.getCommodity()))
+                    .filter(h -> h.getArrivalDate() != null && h.getArrivalDate().isBefore(arrivalDate))
+                    .filter(h -> h.getModalPrice() != null && h.getModalPrice().compareTo(BigDecimal.ZERO) > 0)
+                    .max(Comparator.comparing(MandiPriceDto::getArrivalDate));
 
-                if (prevOpt.isPresent()) {
-                    BigDecimal prev = prevOpt.get().getModalPrice().setScale(2, RoundingMode.HALF_UP);
-                    response.setPreviousPrice(prev);
-
-                    BigDecimal diff = currentPrice.subtract(prev).setScale(2, RoundingMode.HALF_UP);
-                    response.setPriceChange(diff);
-
-                    if (prev.compareTo(BigDecimal.ZERO) > 0) {
-                        BigDecimal pct = diff.divide(prev, 4, RoundingMode.HALF_UP)
-                                .multiply(BigDecimal.valueOf(100))
-                                .setScale(2, RoundingMode.HALF_UP);
-                        response.setChangePercent(pct);
-                    } else {
-                        response.setChangePercent(null);
-                    }
-
-                    if (diff.compareTo(BigDecimal.ZERO) > 0) {
-                        response.setTrend("RISING");
-                    } else if (diff.compareTo(BigDecimal.ZERO) < 0) {
-                        response.setTrend("FALLING");
-                    } else {
-                        response.setTrend("STABLE");
-                    }
-                    return;
-                }
+            if (prevInList.isPresent()) {
+                applyPreviousPrice(response, currentPrice, prevInList.get().getModalPrice());
+                return;
             }
-        } catch (Exception e) {
-            log.debug("Previous price lookup skipped/failed for {} at {}: {}", dto.getCommodity(), cleanMarket, e.getMessage());
+        }
+
+        // 2. Fallback to API getPriceHistory only when canLookupHistory is enabled (specific market & crop)
+        if (canLookupHistory && marketName != null) {
+            LocalDate from = arrivalDate.minusDays(14);
+            LocalDate to = arrivalDate.minusDays(1);
+            try {
+                List<MandiPriceDto> history = mandiApiClient.getPriceHistory(cleanState, dto.getCommodity(), marketName, from, to);
+                if (history != null && !history.isEmpty()) {
+                    Optional<MandiPriceDto> prevOpt = history.stream()
+                            .filter(h -> h.getMarket() != null && h.getMarket().trim().equalsIgnoreCase(marketName))
+                            .filter(h -> h.getArrivalDate() != null && h.getArrivalDate().isBefore(arrivalDate))
+                            .filter(h -> h.getModalPrice() != null && h.getModalPrice().compareTo(BigDecimal.ZERO) > 0)
+                            .max(Comparator.comparing(MandiPriceDto::getArrivalDate));
+
+                    if (prevOpt.isPresent()) {
+                        applyPreviousPrice(response, currentPrice, prevOpt.get().getModalPrice());
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                log.debug("Previous price lookup skipped/failed for {} at {}: {}", dto.getCommodity(), marketName, e.getMessage());
+            }
         }
 
         response.setPreviousPrice(null);
         response.setPriceChange(null);
         response.setChangePercent(null);
         response.setTrend("STABLE");
+    }
+
+    private void applyPreviousPrice(MarketPriceResponse response, BigDecimal currentPrice, BigDecimal previousModalPrice) {
+        BigDecimal prev = previousModalPrice.setScale(2, RoundingMode.HALF_UP);
+        response.setPreviousPrice(prev);
+
+        BigDecimal diff = currentPrice.subtract(prev).setScale(2, RoundingMode.HALF_UP);
+        response.setPriceChange(diff);
+
+        if (prev.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal pct = diff.divide(prev, 4, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(100))
+                    .setScale(2, RoundingMode.HALF_UP);
+            response.setChangePercent(pct);
+        } else {
+            response.setChangePercent(null);
+        }
+
+        if (diff.compareTo(BigDecimal.ZERO) > 0) {
+            response.setTrend("RISING");
+        } else if (diff.compareTo(BigDecimal.ZERO) < 0) {
+            response.setTrend("FALLING");
+        } else {
+            response.setTrend("STABLE");
+        }
     }
 
     @Transactional(readOnly = true)

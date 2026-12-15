@@ -30,6 +30,7 @@ export default function ActivitiesPage() {
   const [searchParams] = useSearchParams();
   const urlFieldId = searchParams.get('fieldId') || '';
   const urlFarmId = searchParams.get('farmId') || '';
+  const urlActivityId = searchParams.get('id') || '';
 
   // Data states
   const [farms, setFarms] = useState([]);
@@ -127,6 +128,10 @@ export default function ActivitiesPage() {
         setFields(adaptedFields);
         setCrops(rawCrops);
         setActivities(adaptedActivities);
+        if (urlActivityId) {
+          const match = adaptedActivities.find((a) => String(a.id) === String(urlActivityId));
+          if (match) setSelectedActivityForDetails(match);
+        }
       } catch (err) {
         if (!isMounted) return;
         setLoadError(err.response?.data?.message || err.message || t('activities.loadError', 'Failed to load agricultural activities.'));
@@ -142,7 +147,7 @@ export default function ActivitiesPage() {
     return () => {
       isMounted = false;
     };
-  }, [refreshKey, t]);
+  }, [refreshKey, urlActivityId, t]);
 
   // Toast helper
   const showToast = (message) => {

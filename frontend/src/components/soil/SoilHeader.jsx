@@ -11,15 +11,15 @@ export default function SoilHeader({ onAddSoilTest }) {
 
   return (
     <PageHeader
-      title={t('soil.title', 'Soil Health & Testing')}
-      subtitle={t('soil.subtitle', 'Track laboratory soil test parameters, nutrient levels, and pH balances')}
+      title={t('soil.title', 'Soil Health')}
+      subtitle={t('soil.subtitle', "Understand your field's soil condition and keep track of soil tests.")}
       actions={
         <Button
           variant="primary"
           icon={<Plus size={16} aria-hidden="true" />}
           onClick={onAddSoilTest}
         >
-          {t('soil.addSoilTest', 'Add Soil Test')}
+          {t('soil.addSoilRecord', 'Add Soil Record')}
         </Button>
       }
     />

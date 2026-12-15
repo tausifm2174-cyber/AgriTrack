@@ -56,7 +56,7 @@ export default function MarketPriceSummaryCards({ marketPrices = [] }) {
         <div className="agri-market-summary-card__content">
           <span className="agri-market-summary-card__label">{t('marketPrices.highestRate', 'Highest Rate')}</span>
           <span className="agri-market-summary-card__value">
-            {highestRecord ? formatCurrency(highestRecord.pricePerQuintal) : '₹0'}
+            {highestRecord ? formatCurrency(highestRecord.pricePerQuintal) : '—'}
           </span>
           <span className="agri-market-summary-card__subtext">
             {highestRecord ? `${highestRecord.crop} (${highestRecord.variety})` : t('common.na', 'N/A')}
@@ -72,10 +72,12 @@ export default function MarketPriceSummaryCards({ marketPrices = [] }) {
         <div className="agri-market-summary-card__content">
           <span className="agri-market-summary-card__label">{t('marketPrices.averagePrice', 'Average Price')}</span>
           <span className="agri-market-summary-card__value">
-            {formatCurrency(avgPriceQ)}/q
+            {marketPrices.length > 0 ? `${formatCurrency(avgPriceQ)}/q` : '—'}
           </span>
           <span className="agri-market-summary-card__subtext">
-            ₹{(avgPriceQ / 100).toFixed(2)}/kg {t('marketPrices.mean', 'mean')}
+            {marketPrices.length > 0
+              ? `₹${(avgPriceQ / 100).toFixed(2)}/kg ${t('marketPrices.mean', 'mean')}`
+              : t('common.na', 'N/A')}
           </span>
         </div>
       </div>
@@ -91,7 +93,9 @@ export default function MarketPriceSummaryCards({ marketPrices = [] }) {
             {marketPrices.length > 0 ? t('marketPrices.liveAgmarknet', 'Live Mandi Feed') : t('common.noData', 'No Data')}
           </span>
           <span className="agri-market-summary-card__subtext">
-            {marketPrices[0]?.date ? `${t('common.date', 'Date')}: ${marketPrices[0].date}` : t('marketPrices.liveFeedActive', 'Live feed active')}
+            {marketPrices[0]?.date
+              ? `${t('common.date', 'Date')}: ${marketPrices[0].date}`
+              : (marketPrices.length > 0 ? t('marketPrices.liveFeedActive', 'Live feed active') : t('common.na', 'N/A'))}
           </span>
         </div>
       </div>

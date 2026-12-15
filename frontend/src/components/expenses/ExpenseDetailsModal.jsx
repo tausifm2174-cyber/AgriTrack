@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Warehouse, Grid3X3, Sprout, Edit2, Trash2 } from 'lucide-react';
 import { Button, StatusBadge } from '../common';
 import { formatCurrency } from '../../utils/formatters';
+import { navigateToFarm, navigateToField, navigateToCrop } from '../../utils/navigation';
 
 export default function ExpenseDetailsModal({ expense, onClose, onEdit, onDelete }) {
   const navigate = useNavigate();
@@ -12,21 +13,17 @@ export default function ExpenseDetailsModal({ expense, onClose, onEdit, onDelete
 
   const handleGoToFarm = () => {
     onClose();
-    navigate('/farms');
+    navigateToFarm(navigate, expense.farmId);
   };
 
   const handleGoToField = () => {
     onClose();
-    navigate('/fields');
+    navigateToField(navigate, expense.fieldId, expense.farmId);
   };
 
   const handleGoToCrop = () => {
     onClose();
-    if (expense.cropName) {
-      navigate(`/crops?crop=${encodeURIComponent(expense.cropName)}`);
-    } else {
-      navigate('/crops');
-    }
+    navigateToCrop(navigate, expense.cropCycleId, expense.fieldId);
   };
 
   return (
@@ -96,18 +93,32 @@ export default function ExpenseDetailsModal({ expense, onClose, onEdit, onDelete
             </div>
 
             <div className="agri-expense-detail-metric-card">
-              <span className="agri-expense-detail-metric-card__label">{t('expenses.farmCostCenter', 'Farm Cost Center')}</span>
-              <span className="agri-expense-detail-metric-card__value" style={{ fontSize: '1rem', color: 'var(--slate-900)' }}>
-                {expense.farmName}
+              <span className="agri-expense-detail-metric-card__label">{t('expenses.farmField', 'Farm & Field')}</span>
+              <span
+                className="agri-expense-detail-metric-card__value"
+                onClick={handleGoToFarm}
+                style={{ fontSize: '1rem', color: 'var(--primary-700)', cursor: expense.farmId ? 'pointer' : 'default', textDecoration: expense.farmId ? 'underline' : 'none' }}
+                title={t('farms.farm', 'View Farm')}
+              >
+                {t(`farms.demoNames.${expense.farmId}`, expense.farmName)}
               </span>
-              <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>
+              <span
+                style={{ fontSize: '0.75rem', color: 'var(--primary-600)', cursor: expense.fieldId ? 'pointer' : 'default', textDecoration: expense.fieldId ? 'underline' : 'none', fontWeight: 600 }}
+                onClick={handleGoToField}
+                title={t('fields.field', 'View Field')}
+              >
                 {expense.fieldName}
               </span>
             </div>
 
             <div className="agri-expense-detail-metric-card">
-              <span className="agri-expense-detail-metric-card__label">{t('expenses.targetCrop', 'Target Crop')}</span>
-              <span className="agri-expense-detail-metric-card__value" style={{ fontSize: '1rem', color: 'var(--slate-900)' }}>
+              <span className="agri-expense-detail-metric-card__label">{t('crops.crop', 'Crop')}</span>
+              <span
+                className="agri-expense-detail-metric-card__value"
+                onClick={expense.cropCycleId ? handleGoToCrop : undefined}
+                style={{ fontSize: '1rem', color: expense.cropCycleId ? 'var(--primary-700)' : 'var(--slate-900)', cursor: expense.cropCycleId ? 'pointer' : 'default', textDecoration: expense.cropCycleId ? 'underline' : 'none' }}
+                title={expense.cropCycleId ? t('crops.viewCrop', 'View Crop') : ''}
+              >
                 {expense.cropName || t('expenses.generalFarm', 'General Farm')}
               </span>
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-500)' }}>

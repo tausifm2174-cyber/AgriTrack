@@ -8,3 +8,4 @@ export { default as CropSummary } from './CropSummary';
 export { default as FarmAlerts } from './FarmAlerts';
 export { default as RecentActivities } from './RecentActivities';
 export { default as QuickActions } from './QuickActions';
+export { default as UpcomingCropTasksCard } from './UpcomingCropTasksCard';

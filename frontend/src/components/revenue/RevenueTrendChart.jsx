@@ -56,9 +56,9 @@ export default function RevenueTrendChart({ sales = [] }) {
     <div className="agri-revenue-chart-box">
       <div className="agri-revenue-chart-box__header">
         <div>
-          <span className="agri-revenue-chart-box__title">{t('revenue.realizationTimeline', 'Revenue Realization Timeline')}</span>
+          <span className="agri-revenue-chart-box__title">{t('revenue.realizationTimeline', 'Sales & Money Received')}</span>
           <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.75rem', color: 'var(--slate-500)' }}>
-            {t('revenue.chronologicalInflowDesc', 'Chronological inflow from executed produce sales')}
+            {t('revenue.chronologicalInflowDesc', 'Timeline of crop sales and incoming payments')}
           </p>
         </div>
         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-600)' }}>

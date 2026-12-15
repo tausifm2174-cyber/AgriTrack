@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, RefreshCw, Loader2, FlaskConical, Plus, MapPin } from 'lucide-react';
+import { AlertCircle, RefreshCw, Loader2, Plus, MapPin, Layers } from 'lucide-react';
 import farmService from '../services/farmService';
 import fieldService from '../services/fieldService';
 import soilService from '../services/soilService';
@@ -19,15 +19,16 @@ import {
 import '../components/soil/soil.css';
 
 /**
- * SoilPage (Phase 22.2 — Live Soil Records Management)
- * Tracks laboratory soil test parameters, N-P-K nutrient profiles,
- * soil pH levels, and agronomic corrective recommendations backed by REST APIs.
+ * SoilPage (Phase 2 — Farmer-Friendly Soil Health Redesign)
+ * Provides simple, clear soil health conditions, drainage, and test monitoring
+ * with optional technical laboratory details in an accessible interface.
  */
 export default function SoilPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialFieldId = searchParams.get('fieldId') || '';
+  const querySoilId = searchParams.get('id') || '';
 
   const [records, setRecords] = useState([]);
   const [farms, setFarms] = useState([]);
@@ -35,8 +36,9 @@ export default function SoilPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFarmId, setSelectedFarmId] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
-  const [viewMode, setViewMode] = useState('table');
+  const [viewMode, setViewMode] = useState('cards');
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const [recordToEdit, setRecordToEdit] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -99,21 +101,26 @@ export default function SoilPage() {
 
         if (ignore) return;
 
-        // Attach farmId to soil records for client filtering if missing
+        // Attach farmId and farmName to soil records for client filtering
         const adaptedRecords = rawRecords.map((r) => {
           const parentField = allFields.find((f) => String(f.id) === String(r.fieldId));
           const enrichedRecord = {
             ...r,
             farmId: r.farmId || parentField?.farmId || '',
             farmName: r.farmName || parentField?.farmName || '',
+            fieldName: r.fieldName || parentField?.name || parentField?.fieldName || '',
           };
           return adaptSoilRecord(enrichedRecord);
         });
 
         setRecords(adaptedRecords);
+        if (querySoilId) {
+          const match = adaptedRecords.find((r) => String(r.id) === String(querySoilId));
+          if (match) setSelectedRecord(match);
+        }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || t('common.error', 'Failed to load soil test records. Please try again.'));
+          setError(err.message || t('common.error', 'Failed to load soil records. Please try again.'));
         }
       } finally {
         if (!ignore) {
@@ -127,7 +134,7 @@ export default function SoilPage() {
     return () => {
       ignore = true;
     };
-  }, [initialFieldId, refreshKey, setSearchParams, t]);
+  }, [initialFieldId, refreshKey, querySoilId, setSearchParams, t]);
 
   const handleRetry = () => {
     setIsLoading(true);
@@ -164,7 +171,7 @@ export default function SoilPage() {
       }
 
       // 3. Status filter
-      if (selectedStatus && r.status !== selectedStatus) {
+      if (selectedStatus && r.status !== selectedStatus && r.soilCondition !== selectedStatus) {
         return false;
       }
 
@@ -172,26 +179,34 @@ export default function SoilPage() {
     });
   }, [records, searchQuery, selectedFarmId, selectedStatus]);
 
-  // Dynamic summary computation
+  // Farmer-friendly summary KPIs
   const summary = useMemo(() => {
     const totalTested = records.length;
-    const good = records.filter((r) => r.status === 'Good').length;
-    const attention = records.filter((r) => r.status === 'Needs Attention').length;
-    const avgPh =
-      records.length > 0
-        ? (records.reduce((acc, r) => acc + (parseFloat(r.ph) || 7.0), 0) / records.length).toFixed(1)
-        : '6.9';
+    const good = records.filter((r) => r.status === 'Good' || r.soilCondition === 'Good').length;
+    const attention = records.filter((r) => r.status === 'Needs Attention' || r.soilCondition === 'Needs Attention').length;
+    const wellDrained = records.filter((r) => (r.drainage || '').toLowerCase().includes('good')).length;
 
     return {
       fieldsTested: totalTested,
       goodSoil: good,
       needsAttention: attention,
-      averagePh: avgPh,
+      wellDrained,
     };
   }, [records]);
 
   const handleSoilTestAdded = (newRecord) => {
     setRecords((prev) => [newRecord, ...prev]);
+    setIsAddModalOpen(false);
+    setRecordToEdit(null);
+  };
+
+  const handleSoilTestUpdated = (updatedRecord) => {
+    setRecords((prev) => prev.map((r) => String(r.id) === String(updatedRecord.id) ? updatedRecord : r));
+    if (selectedRecord && String(selectedRecord.id) === String(updatedRecord.id)) {
+      setSelectedRecord(updatedRecord);
+    }
+    setIsAddModalOpen(false);
+    setRecordToEdit(null);
   };
 
   const handleSoilTestDeleted = (deletedRecordId) => {
@@ -199,10 +214,25 @@ export default function SoilPage() {
     setSelectedRecord(null);
   };
 
+  const handleEditRecord = (record) => {
+    setRecordToEdit(record);
+    setIsAddModalOpen(true);
+  };
+
+  const handleOpenAddModal = () => {
+    setRecordToEdit(null);
+    setIsAddModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsAddModalOpen(false);
+    setRecordToEdit(null);
+  };
+
   return (
     <div className="agri-soil-page">
-      {/* 1. Header with Add Soil Test action */}
-      <SoilHeader onAddSoilTest={() => setIsAddModalOpen(true)} />
+      {/* 1. Header with Add Soil Record action */}
+      <SoilHeader onAddSoilTest={handleOpenAddModal} />
 
       {/* Error Alert with Retry */}
       {error && (
@@ -267,7 +297,7 @@ export default function SoilPage() {
           <p style={{ fontSize: '0.925rem', color: '#64748b', lineHeight: 1.5, marginBottom: '1.5rem' }}>
             {t(
               'soil.noFieldsDesc',
-              'Soil lab reports must be linked to individual fields. Please map at least one field plot to log soil analyses.'
+              'Soil health information is linked to individual fields. Please map at least one field plot to record soil condition.'
             )}
           </p>
           <Button
@@ -312,7 +342,7 @@ export default function SoilPage() {
             >
               <Loader2 size={36} className="text-primary" style={{ animation: 'spin 1s linear infinite' }} />
               <p style={{ fontSize: '0.95rem', fontWeight: 500 }}>
-                {t('common.loading', 'Loading laboratory test records...')}
+                {t('common.loading', 'Loading soil health records...')}
               </p>
             </div>
           ) : records.length === 0 ? (
@@ -327,28 +357,34 @@ export default function SoilPage() {
                 margin: '2rem auto',
               }}
             >
-              <FlaskConical size={48} className="text-muted" style={{ margin: '0 auto 1.25rem auto' }} />
+              <Layers size={48} className="text-muted" style={{ margin: '0 auto 1.25rem auto' }} />
               <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
-                {t('soil.noRecords', 'No Soil Test Records Logged')}
+                {t('soil.noRecords', 'No soil records yet')}
               </h3>
-              <p style={{ fontSize: '0.925rem', color: '#64748b', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+              <p style={{ fontSize: '0.925rem', color: '#64748b', lineHeight: 1.5, marginBottom: '1.25rem' }}>
                 {t(
                   'soil.noRecordsDesc',
-                  'Log your laboratory soil testing certificates to monitor soil fertility, pH, and macro nutrients.'
+                  'Add soil information for your fields to keep track of soil condition and soil tests.'
                 )}
               </p>
+              {fields.length > 0 && (
+                <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.5rem' }}>
+                  {t('fields.fieldName', 'Field')}: <strong>{fields[0].name}</strong> {fields[0].farmName ? `(${fields[0].farmName})` : ''}
+                </p>
+              )}
               <Button
                 variant="primary"
                 icon={<Plus size={16} aria-hidden="true" />}
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={handleOpenAddModal}
               >
-                {t('soil.addTest', 'Log First Soil Test')}
+                {t('soil.addSoilRecord', 'Add Soil Record')}
               </Button>
             </div>
           ) : viewMode === 'table' ? (
             <SoilTable
               records={filteredRecords}
               onViewDetails={(rec) => setSelectedRecord(rec)}
+              onEditRecord={handleEditRecord}
               onResetFilters={handleClearFilters}
               isFiltered={Boolean(searchQuery || selectedFarmId || selectedStatus)}
             />
@@ -359,26 +395,31 @@ export default function SoilPage() {
                   key={r.id}
                   record={r}
                   onViewDetails={(rec) => setSelectedRecord(rec)}
+                  onEditRecord={handleEditRecord}
                 />
               ))}
             </div>
           )}
 
-          {/* 5. Detailed Lab Analysis Modal */}
+          {/* 5. Detailed Analysis Modal */}
           {selectedRecord && (
             <SoilDetailsModal
               record={selectedRecord}
               onClose={() => setSelectedRecord(null)}
               onDeleteRecord={handleSoilTestDeleted}
+              onEditRecord={handleEditRecord}
             />
           )}
 
-          {/* 6. Add Soil Test Modal */}
+          {/* 6. Add/Edit Soil Record Modal */}
           <AddSoilTestModal
+            key={recordToEdit?.id ? `edit-${recordToEdit.id}` : (isAddModalOpen ? 'open-new' : 'closed')}
             isOpen={isAddModalOpen}
-            onClose={() => setIsAddModalOpen(false)}
+            onClose={handleCloseModal}
             onSoilTestAdded={handleSoilTestAdded}
+            onSoilTestUpdated={handleSoilTestUpdated}
             fields={fields}
+            initialRecord={recordToEdit}
           />
         </>
       )}

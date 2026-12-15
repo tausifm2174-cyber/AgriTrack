@@ -6,6 +6,7 @@ import Breadcrumbs from './Breadcrumbs';
 import NotificationBell from './NotificationBell';
 import LanguageSelector from './LanguageSelector';
 import { useAuth } from '../../context/useAuth';
+import defaultAvatar from '../../assets/farmer-avatar.jpg';
 
 /**
  * TopNavbar component
@@ -17,6 +18,7 @@ export default function TopNavbar({ onOpenMobileSidebar }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
@@ -95,7 +97,16 @@ export default function TopNavbar({ onOpenMobileSidebar }) {
             aria-label={t('topbar.profileSettings', 'User profile options')}
           >
             <div className="agri-user-avatar">
-              <span>{initials}</span>
+              {!avatarError ? (
+                <img
+                  src={user?.profileImage || defaultAvatar}
+                  alt={displayName}
+                  className="agri-user-avatar-img"
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                <span>{initials}</span>
+              )}
             </div>
             <div className="agri-user-info">
               <span className="agri-user-name">{displayName}</span>
@@ -109,7 +120,16 @@ export default function TopNavbar({ onOpenMobileSidebar }) {
             <div className="agri-dropdown-menu agri-user-dropdown" role="menu">
               <div className="agri-dropdown-header agri-user-dropdown-header">
                 <div className="agri-user-avatar agri-user-avatar--lg">
-                  <span>{initials}</span>
+                  {!avatarError ? (
+                    <img
+                      src={user?.profileImage || defaultAvatar}
+                      alt={displayName}
+                      className="agri-user-avatar-img"
+                      onError={() => setAvatarError(true)}
+                    />
+                  ) : (
+                    <span>{initials}</span>
+                  )}
                 </div>
                 <div>
                   <p className="agri-user-dropdown-name">{displayName}</p>

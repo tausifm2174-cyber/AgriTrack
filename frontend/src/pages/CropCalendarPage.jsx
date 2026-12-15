@@ -9,13 +9,23 @@ import {
   CropCalendarView,
   CalendarEventList,
   AddMilestoneModal,
+  ScheduleTaskDetailModal,
+  LifecycleProgressCard,
+  WeatherPlanningBanner,
 } from '../components/cropCalendar';
 import { LoadingState } from '../components/common';
 import cropService from '../services/cropService';
 import fieldService from '../services/fieldService';
 import farmService from '../services/farmService';
 import activityService from '../services/activityService';
-import { adaptToCalendarEvents } from '../utils/adapters';
+import cropPlanningService from '../services/cropPlanningService';
+import weatherService from '../services/weatherService';
+import {
+  adaptToCalendarEvents,
+  adaptScheduleTasksToCalendarEvents,
+  adaptScheduleTask,
+  adaptWeatherSnapshot,
+} from '../utils/adapters';
 import '../components/cropCalendar/cropCalendar.css';
 
 /**
@@ -29,10 +39,15 @@ export default function CropCalendarPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCrop = searchParams.get('crop') || '';
   const selectedFieldId = searchParams.get('fieldId') || '';
+  const deepLinkTaskId = searchParams.get('taskId') || '';
 
   // Data states
   const [events, setEvents] = useState([]);
   const [fields, setFields] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [selectedScheduleId, setSelectedScheduleId] = useState('');
+  const [weatherSnapshot, setWeatherSnapshot] = useState(null);
+  const [weatherStatus, setWeatherStatus] = useState('idle'); // 'idle' | 'loading' | 'loaded' | 'empty' | 'error'
   const [activeView, setActiveView] = useState('hybrid'); // 'hybrid' | 'list'
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -46,6 +61,8 @@ export default function CropCalendarPage() {
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [selectedScheduleTask, setSelectedScheduleTask] = useState(null);
+  const [deepLinkMissing, setDeepLinkMissing] = useState(false);
 
   // Fetch live crop calendar dependencies from backend
   useEffect(() => {
@@ -55,11 +72,12 @@ export default function CropCalendarPage() {
       setIsLoading(true);
       setLoadError(null);
       try {
-        const [fieldsRes, cropsRes, farmsRes, activitiesRes] = await Promise.allSettled([
+        const [fieldsRes, cropsRes, farmsRes, activitiesRes, schedulesRes] = await Promise.allSettled([
           fieldService.getAllFields(),
           cropService.getAllCropCycles(),
           farmService.getAllFarms(),
           activityService.getAllActivities(),
+          cropPlanningService.getUserSchedules(),
         ]);
 
         if (!isMounted) return;
@@ -68,6 +86,7 @@ export default function CropCalendarPage() {
         const rawCrops = cropsRes.status === 'fulfilled' ? (cropsRes.value?.data || cropsRes.value || []) : [];
         const rawFarms = farmsRes.status === 'fulfilled' ? (farmsRes.value?.data || farmsRes.value || []) : [];
         const rawActivities = activitiesRes.status === 'fulfilled' ? (activitiesRes.value?.data || activitiesRes.value || []) : [];
+        const rawSchedules = schedulesRes.status === 'fulfilled' ? (schedulesRes.value?.data || schedulesRes.value || []) : [];
 
         const farmsMap = {};
         (Array.isArray(rawFarms) ? rawFarms : []).forEach((farm) => {
@@ -88,15 +107,68 @@ export default function CropCalendarPage() {
           if (f.id != null) fieldsMap[f.id] = f;
         });
 
+        const scheduleEvents = adaptScheduleTasksToCalendarEvents(
+          Array.isArray(rawSchedules) ? rawSchedules : []
+        );
+        const linkedActivityIds = new Set(
+          scheduleEvents
+            .map((ev) => ev.linkedActivityId)
+            .filter((id) => id != null)
+            .map((id) => `cal-act-${id}`)
+        );
+
         const calEvents = adaptToCalendarEvents(
           Array.isArray(rawCrops) ? rawCrops : [],
           Array.isArray(rawActivities) ? rawActivities : [],
           fieldsMap,
           farmsMap
+        ).filter((ev) => !linkedActivityIds.has(ev.id));
+
+        const mergedEvents = [...calEvents, ...scheduleEvents].sort((a, b) =>
+          (a.date || '').localeCompare(b.date || '')
         );
 
+        const validSchedules = Array.isArray(rawSchedules) ? rawSchedules : [];
         setFields(adaptedFields);
-        setEvents(calEvents);
+        setSchedules(validSchedules);
+        setEvents(mergedEvents);
+
+        // Fetch weather for the active schedule's farm (or first farm), tracking explicit weatherStatus
+        const targetFarmId = validSchedules[0]?.farmId || (Array.isArray(rawFarms) && rawFarms[0]?.id) || null;
+        if (targetFarmId) {
+          const targetFarmName = validSchedules[0]?.farmName || farmsMap[targetFarmId]?.name || farmsMap[targetFarmId]?.farmName || '';
+          setWeatherStatus('loading');
+          weatherService.getCurrentWeather(targetFarmId)
+            .then((rawW) => {
+              if (!isMounted) return;
+              const adapted = rawW ? adaptWeatherSnapshot(rawW, targetFarmName) : null;
+              setWeatherSnapshot(adapted);
+              setWeatherStatus(adapted ? 'loaded' : 'empty');
+            })
+            .catch(() => {
+              if (!isMounted) return;
+              setWeatherSnapshot(null);
+              setWeatherStatus('error');
+            });
+        } else {
+          setWeatherSnapshot(null);
+          setWeatherStatus('empty');
+        }
+
+        if (deepLinkTaskId) {
+          const matchedTask = scheduleEvents.find(
+            (ev) => String(ev.scheduleTaskId) === String(deepLinkTaskId)
+          );
+          if (matchedTask) {
+            setSelectedScheduleTask(matchedTask);
+            setDeepLinkMissing(false);
+          } else {
+            setSelectedScheduleTask(null);
+            setDeepLinkMissing(true);
+          }
+        } else {
+          setDeepLinkMissing(false);
+        }
       } catch (err) {
         if (!isMounted) return;
         console.error('Failed to load crop calendar data:', err);
@@ -113,7 +185,7 @@ export default function CropCalendarPage() {
     return () => {
       isMounted = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, deepLinkTaskId]);
 
   // Handle crop change
   const handleCropChange = (crop) => {
@@ -166,12 +238,12 @@ export default function CropCalendarPage() {
       }
 
       // 2. Crop
-      if (selectedCrop && ev.crop !== selectedCrop) {
+      if (selectedCrop && (ev.crop || '').toLowerCase() !== selectedCrop.toLowerCase()) {
         return false;
       }
 
       // 3. Field
-      if (selectedFieldId && ev.fieldId !== selectedFieldId) {
+      if (selectedFieldId && String(ev.fieldId) !== String(selectedFieldId)) {
         return false;
       }
 
@@ -244,6 +316,33 @@ export default function CropCalendarPage() {
     setEvents((prev) => [newMilestone, ...prev]);
   };
 
+  const handleCloseTaskModal = () => {
+    setSelectedScheduleTask(null);
+    if (searchParams.has('taskId')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('taskId');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const handleTaskUpdated = (updatedTaskDto) => {
+    if (updatedTaskDto && selectedScheduleTask) {
+      const adapted = adaptScheduleTask(updatedTaskDto, {
+        id: selectedScheduleTask.cropScheduleId,
+        cropCycleId: selectedScheduleTask.cropId,
+        cropName: selectedScheduleTask.crop,
+        varietyName: selectedScheduleTask.variety,
+        fieldId: selectedScheduleTask.fieldId,
+        fieldName: selectedScheduleTask.fieldName,
+        farmId: selectedScheduleTask.farmId,
+        farmName: selectedScheduleTask.farmName,
+        referenceEvent: selectedScheduleTask.referenceEvent,
+      });
+      if (adapted) setSelectedScheduleTask(adapted);
+    }
+    setRefreshKey((k) => k + 1);
+  };
+
   return (
     <div className="agri-crop-calendar-page">
       {/* 1. Header with View Switcher */}
@@ -273,6 +372,25 @@ export default function CropCalendarPage() {
         isFiltered={isFiltered}
       />
 
+      {/* Deep-link missing or inaccessible task alert */}
+      {deepLinkMissing && !isLoading && (
+        <div style={{ margin: '0.75rem 0', padding: '0.85rem 1rem', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', color: '#92400e', fontSize: '0.875rem' }}>
+          <span>{t('cropCalendar.taskModal.deepLinkNotFound', 'The requested schedule task could not be found or is no longer accessible.')}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setDeepLinkMissing(false);
+              const next = new URLSearchParams(searchParams);
+              next.delete('taskId');
+              setSearchParams(next, { replace: true });
+            }}
+            style={{ background: 'none', border: '1px solid #d97706', color: '#92400e', borderRadius: '6px', padding: '0.25rem 0.6rem', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+          >
+            {t('common.dismiss', 'Dismiss')}
+          </button>
+        </div>
+      )}
+
       {/* Loading state */}
       {isLoading && (
         <div style={{ padding: '2rem 0' }}>
@@ -298,6 +416,31 @@ export default function CropCalendarPage() {
         </div>
       )}
 
+      {/* 3b. Crop Lifecycle Progress & Weather-Aware Planning */}
+      {!isLoading && !loadError && schedules.length > 0 && (
+        <>
+          <LifecycleProgressCard
+            schedules={schedules}
+            selectedScheduleId={selectedScheduleId}
+            onSelectSchedule={setSelectedScheduleId}
+          />
+          {(() => {
+            const activeSched = schedules.find((s) => String(s.id) === String(selectedScheduleId)) || schedules[0];
+            const weatherTasks = (activeSched?.tasks || []).filter(
+              (tsk) => tsk.weatherAdvisoryNote && tsk.status !== 'COMPLETED' && tsk.status !== 'SKIPPED'
+            );
+            return (
+              <WeatherPlanningBanner
+                weather={weatherSnapshot}
+                weatherStatus={weatherStatus}
+                farmName={activeSched?.farmName || ''}
+                weatherTasks={weatherTasks}
+              />
+            );
+          })()}
+        </>
+      )}
+
       {/* 4. Interactive Monthly Calendar Grid (if hybrid view) */}
       {!isLoading && !loadError && activeView === 'hybrid' && (
         <CropCalendarView
@@ -313,6 +456,7 @@ export default function CropCalendarPage() {
           events={filteredEvents}
           selectedDate={selectedDate}
           onClearDateFilter={() => setSelectedDate('')}
+          onSelectTask={(ev) => setSelectedScheduleTask(ev)}
         />
       )}
 
@@ -323,6 +467,15 @@ export default function CropCalendarPage() {
         onMilestoneAdded={handleMilestoneAdded}
         fields={fields}
       />
+
+      {/* 7. Interactive Schedule Task Detail Modal */}
+      {selectedScheduleTask && (
+        <ScheduleTaskDetailModal
+          task={selectedScheduleTask}
+          onClose={handleCloseTaskModal}
+          onUpdated={handleTaskUpdated}
+        />
+      )}
     </div>
   );
 }

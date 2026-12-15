@@ -1,23 +1,38 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapPin, ShieldCheck, Info } from 'lucide-react';
+import { MapPin, ShieldCheck, Info, Mail, CheckCircle2 } from 'lucide-react';
 import PageHeader from '../common/PageHeader';
 import StatusBadge from '../common/StatusBadge';
+import defaultAvatar from '../../assets/farmer-avatar.jpg';
 
 /**
  * ProfileHeader Component
  * @param {Object} props
  * @param {string} props.name
  * @param {string} props.role
+ * @param {string} props.email
  * @param {string} props.location
  * @param {string} props.status
+ * @param {string} [props.avatarUrl]
  */
 export default function ProfileHeader({
-  name = 'XYZ',
+  name = 'Farmer',
   role = 'Farmer',
+  email = '',
   location = 'Demo Village, Karnal, Haryana',
   status = 'Demo Account',
+  avatarUrl,
 }) {
   const { t } = useTranslation();
+  const [imgError, setImgError] = useState(false);
+
+  const initials = name
+    .split(' ')
+    .map((n) => n[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'AG';
 
   return (
     <div className="agri-profile-header-wrap">
@@ -38,11 +53,40 @@ export default function ProfileHeader({
       {/* Identity Card */}
       <div className="agri-profile-hero">
         <div className="agri-profile-identity">
-          <div className="agri-profile-avatar-lg" aria-hidden="true">
-            <span>{name}</span>
+          <div className="agri-profile-avatar-wrapper">
+            <div className="agri-profile-avatar-lg">
+              {!imgError ? (
+                <img
+                  src={avatarUrl || defaultAvatar}
+                  alt={name ? `${name} - ${role}` : t('profile.farmerPhoto', 'Farmer profile picture')}
+                  className="agri-profile-avatar-img"
+                  onError={() => setImgError(true)}
+                />
+              ) : (
+                <span className="agri-profile-avatar-fallback">{initials}</span>
+              )}
+            </div>
+            <div className="agri-profile-avatar-badge" title={t('profile.verifiedFarmer', 'Verified Farmer')}>
+              <ShieldCheck size={14} aria-hidden="true" />
+            </div>
           </div>
+
           <div className="agri-profile-name-group">
-            <h2>{name}</h2>
+            <div className="agri-profile-name-title-row">
+              <h2>{name}</h2>
+              <span className="agri-profile-verified-chip">
+                <CheckCircle2 size={13} aria-hidden="true" />
+                {t('profile.verifiedFarmer', 'Verified Farmer')}
+              </span>
+            </div>
+
+            {email && (
+              <div className="agri-profile-email-row">
+                <Mail size={13} aria-hidden="true" />
+                <span>{email}</span>
+              </div>
+            )}
+
             <div className="agri-profile-meta-pills">
               <span className="agri-profile-meta-item">
                 <ShieldCheck size={14} className="text-primary" aria-hidden="true" />

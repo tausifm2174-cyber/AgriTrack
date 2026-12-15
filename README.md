@@ -18,9 +18,9 @@ AgriTrack is structured into core operational modules:
 2. **Farm Management**: Farm entities, geographic locations, total land area, and operational status.
 3. **Field & Soil Management**: Parcel zoning, soil testing history (pH, N-P-K, organic carbon, moisture), and soil health indices.
 4. **Crop Management & Lifecycle**: Sowing logs, variety tracking, stage-based lifecycle progress, and yield forecasting.
-5. **Crop Calendar & Milestones**: Interactive schedule of agronomic milestones from land preparation to harvest.
+5. **Crop Calendar & Lifecycle Planning**: Interactive DAS/DAT lifecycle schedules, task completion/skip/reschedule/observation tracking, growth-stage progress, and weather-aware advisory alerts.
 6. **Weather & Irrigation Insights**: Real-time conditions, 7-day agricultural forecast, rainfall tracking, and smart irrigation advisories.
-7. **Rule-Based Agronomic Advisory**: Rule engine providing localized recommendations for fertilization, pest control, and soil treatment.
+7. **Smart Crop Recommendations & Rule Advisory**: Source-backed crop suitability scoring (`Tomato`, `Ragi`, `Groundnut`) using field soil tests, irrigation, season, and local weather, alongside localized rule advisories.
 8. **Harvest Management**: Batch collection, storage locations, quality grading, and yield metrics.
 9. **Sales & APMC Market Prices**: Mandi price benchmarks across Indian agricultural markets and commercial sales transactions.
 10. **Financial Management (Expenses, Revenue, Profit & Loss)**: Farm expense categorization, revenue receipts, and automated profit/loss calculation.
@@ -92,8 +92,19 @@ AgriTrack/
 │               ├── DatabaseConnectionTest.java     # Opt-in live MySQL connection test
 │               ├── HealthControllerTest.java       # Health endpoint mock tests
 │               └── exception/GlobalExceptionHandlerTest.java # Exception handling tests
-├── database/                       # Database initialization and migration scripts
-│   └── 01_create_database.sql      # Database & dedicated runtime user creation script
+├── database/                       # Database initialization and migration scripts (01 through 12)
+│   ├── 01_create_database.sql      # Database creation (utf8mb4)
+│   ├── 02_create_users_table.sql   # Users & roles
+│   ├── 03_create_farms_fields_soil_tables.sql
+│   ├── 04_create_crop_cycles_table.sql
+│   ├── 05_create_activities_and_irrigation_tables.sql
+│   ├── 06_create_harvest_sales_market_tables.sql
+│   ├── 07_seed_market_prices.sql
+│   ├── 08_create_expenses_table.sql
+│   ├── 09_create_weather_and_advisory_tables.sql
+│   ├── 10_create_notifications_table.sql
+│   ├── 11_create_crop_knowledge_and_schedule_tables.sql
+│   └── 12_seed_crop_knowledge_data.sql
 └── frontend/                       # React 19 + Vite frontend
     ├── .env.example                # Example frontend environment variables
     ├── eslint.config.js            # ESLint rules and configuration
@@ -128,14 +139,17 @@ Before running AgriTrack locally, ensure you have the following installed:
 
 ## 6. How to Configure MySQL
 
-### 1. Initialize the Database
-Ensure your MySQL service is running. From the project root in Windows PowerShell, execute:
+### 1. Initialize the Database & Run Schema/Seed Scripts (`01`–`12`)
+Ensure your MySQL service is running. From the project root in Windows PowerShell (using `--default-character-set=utf8mb4` so Unicode agronomic text is preserved):
 ```powershell
-Get-Content .\database\01_create_database.sql | mysql -u root -p
+cmd /c "mysql -u root -p --default-character-set=utf8mb4 < database\01_create_database.sql"
+Get-ChildItem .\database\*.sql | Where-Object { $_.Name -match '^(0[2-9]|1[0-2])_' } | Sort-Object Name | ForEach-Object {
+  cmd /c "mysql -u root -p --default-character-set=utf8mb4 agritrack_db < `"$($_.FullName)`""
+}
 ```
 *(Enter your MySQL root password when prompted)*
 
-This creates the `agritrack_db` database with `utf8mb4` encoding and `utf8mb4_unicode_ci` collation.
+This creates the `agritrack_db` database with `utf8mb4` encoding, all module tables, and verified crop knowledge seed data.
 
 ### 2. Create the Dedicated Application Runtime User
 For database security (Principle of Least Privilege), the application runtime user should only have data manipulation rights (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and no schema modification or administrative privileges.
@@ -175,6 +189,12 @@ $env:SERVER_PORT="8080"
 
 # Allowed CORS Origin for Frontend
 $env:FRONTEND_ORIGIN="http://localhost:5173"
+
+# JWT Signing Secret (minimum 32 characters for HS256)
+$env:JWT_SECRET="replace-with-a-secure-random-secret-key"
+
+# Optional Live Weather API Key (OpenWeather)
+$env:OPENWEATHER_API_KEY="your-openweather-api-key"
 ```
 
 ---

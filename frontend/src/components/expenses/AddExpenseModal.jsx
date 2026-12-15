@@ -143,7 +143,7 @@ export default function AddExpenseModal({
       await onSave(payload, expenseToEdit?.id);
       onClose();
     } catch (err) {
-      setSubmitError(err?.message || 'Failed to save expense voucher. Please check inputs and retry.');
+      setSubmitError(err?.message || 'Failed to save expense record. Please check inputs and retry.');
     } finally {
       setIsSubmitting(false);
     }
@@ -165,13 +165,13 @@ export default function AddExpenseModal({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626', fontSize: '0.75rem', fontWeight: 600 }}>
               <CreditCard size={14} />
-              <span>{t('expenses.costAccounting', 'Operational Expense Ledger')}</span>
+              <span>{t('expenses.costAccounting', 'Farm Expenses')}</span>
             </div>
             <h3 id="add-expense-title" className="agri-modal-title">
-              {isEditMode ? t('expenses.editExpense', 'Edit Expense Voucher') : t('expenses.addExpense', 'Record Farm Expense')}
+              {isEditMode ? t('expenses.editExpense', 'Edit Expense Record') : t('expenses.addExpense', 'Record Farm Expense')}
             </h3>
             <p className="agri-modal-subtitle">
-              {t('expenses.recordSubtitle', 'Log input purchase vouchers, farm labor settlements, and machinery charges.')}
+              {t('expenses.recordSubtitle', 'Record seeds, fertilizer, labor and other farm expenses.')}
             </p>
           </div>
           <button
@@ -303,7 +303,7 @@ export default function AddExpenseModal({
             <div className="agri-form-grid agri-form-grid--2">
               <div className="agri-form-group">
                 <label htmlFor={descInputId} className="agri-form-label agri-form-label--required">
-                  {t('expenses.voucherDesc', 'Voucher Description')}
+                  {t('expenses.voucherDesc', 'Expense Description')}
                 </label>
                 <input
                   id={descInputId}
@@ -442,7 +442,7 @@ export default function AddExpenseModal({
                   <span>{t('common.saving', 'Saving...')}</span>
                 </>
               ) : (
-                <span>{isEditMode ? t('common.saveChanges', 'Save Changes') : t('expenses.saveVoucher', 'Save Expense Voucher')}</span>
+                <span>{isEditMode ? t('common.saveChanges', 'Save Changes') : t('expenses.saveVoucher', 'Save Expense Record')}</span>
               )}
             </Button>
           </div>

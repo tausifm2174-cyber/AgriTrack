@@ -61,12 +61,12 @@ export default function SalesSummaryCards({ sales = [] }) {
           <Wallet size={22} />
         </div>
         <div className="agri-sales-summary-card__content">
-          <span className="agri-sales-summary-card__label">{t('sales.totalRevenue', 'Total Revenue')}</span>
+          <span className="agri-sales-summary-card__label">{t('sales.totalRevenue', 'Money Earned from Sales')}</span>
           <span className="agri-sales-summary-card__value">
             {formatCurrency(totalRevenue)}
           </span>
           <span className="agri-sales-summary-card__subtext">
-            {t('sales.grossValue', 'Gross invoiced value')}
+            {t('sales.grossValue', 'Total value of completed sales.')}
           </span>
         </div>
       </div>
@@ -77,7 +77,7 @@ export default function SalesSummaryCards({ sales = [] }) {
           <TrendingUp size={22} />
         </div>
         <div className="agri-sales-summary-card__content">
-          <span className="agri-sales-summary-card__label">{t('sales.avgRealizedPrice', 'Avg Realized Price')}</span>
+          <span className="agri-sales-summary-card__label">{t('sales.avgRealizedPrice', 'Average Selling Price')}</span>
           <span className="agri-sales-summary-card__value">
             {formatCurrency(avgPricePerQuintal)}/q
           </span>
@@ -93,7 +93,7 @@ export default function SalesSummaryCards({ sales = [] }) {
           <AlertCircle size={22} />
         </div>
         <div className="agri-sales-summary-card__content">
-          <span className="agri-sales-summary-card__label">{t('sales.pendingBalance', 'Pending Balance')}</span>
+          <span className="agri-sales-summary-card__label">{t('sales.pendingBalance', 'Pending Payments')}</span>
           <span
             className="agri-sales-summary-card__value"
             style={{ color: pendingPayments > 0 ? '#b45309' : 'var(--slate-900)' }}
@@ -101,7 +101,7 @@ export default function SalesSummaryCards({ sales = [] }) {
             {formatCurrency(pendingPayments)}
           </span>
           <span className="agri-sales-summary-card__subtext">
-            {pendingPayments > 0 ? t('sales.awaitingSettlement', 'Awaiting buyer settlement') : t('sales.allSettled', 'All settled')}
+            {pendingPayments > 0 ? t('sales.awaitingSettlement', 'Money buyers still need to pay you.') : t('sales.allSettled', 'All sales settled')}
           </span>
         </div>
       </div>

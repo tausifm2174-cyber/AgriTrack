@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, RefreshCw, Loader2, Warehouse, Plus } from 'lucide-react';
 import farmService from '../services/farmService';
 import fieldService from '../services/fieldService';
+import cropService from '../services/cropService';
+import soilService from '../services/soilService';
 import { adaptFarm, adaptField } from '../utils/adapters';
 import { Button } from '../components/common';
 import {
@@ -26,6 +28,7 @@ export default function FieldsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedFarmId = searchParams.get('farmId') || '';
+  const queryFieldId = searchParams.get('id') || searchParams.get('fieldId') || '';
 
   const [farms, setFarms] = useState([]);
   const [fields, setFields] = useState([]);
@@ -38,13 +41,17 @@ export default function FieldsPage() {
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Load farms and fields
+  // Load farms, fields, crop cycles, and soil records
   useEffect(() => {
     let ignore = false;
 
     const loadData = async () => {
       try {
-        const farmList = await farmService.getAllFarms();
+        const [farmList, rawCrops, rawSoil] = await Promise.all([
+          farmService.getAllFarms(),
+          cropService.getAllCropCycles().catch(() => []),
+          soilService.getAllSoilRecords().catch(() => []),
+        ]);
         if (ignore) return;
         const adaptedFarms = Array.isArray(farmList) ? farmList.map((f) => adaptFarm(f)) : [];
         setFarms(adaptedFarms);
@@ -84,8 +91,12 @@ export default function FieldsPage() {
         }
 
         if (!ignore) {
-          const adaptedFields = rawFields.map((f) => adaptField(f));
+          const adaptedFields = rawFields.map((f) => adaptField(f, rawCrops, rawSoil));
           setFields(adaptedFields);
+          if (queryFieldId) {
+            const match = adaptedFields.find((f) => String(f.id) === String(queryFieldId));
+            if (match) setSelectedField(match);
+          }
         }
       } catch (err) {
         if (!ignore) {
@@ -103,7 +114,7 @@ export default function FieldsPage() {
     return () => {
       ignore = true;
     };
-  }, [refreshKey, selectedFarmId, setSearchParams, t]);
+  }, [refreshKey, selectedFarmId, queryFieldId, setSearchParams, t]);
 
   const handleRetry = () => {
     setIsLoading(true);
@@ -169,7 +180,7 @@ export default function FieldsPage() {
       totalFields: fields.length,
       totalAreaAcres: fields.reduce((acc, f) => acc + (f.areaAcres || 0), 0),
       irrigatedFields: fields.filter((f) => f.isIrrigated).length,
-      activeCropFields: fields.filter((f) => f.currentCrop && !f.currentCrop.includes('Green Manure')).length,
+      activeCropFields: fields.filter((f) => f.hasActiveCrop).length,
     };
   }, [fields]);
 

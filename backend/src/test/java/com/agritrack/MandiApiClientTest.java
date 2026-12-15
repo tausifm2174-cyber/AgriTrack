@@ -149,7 +149,42 @@ class MandiApiClientTest {
     }
 
     @Test
-    @DisplayName("getPrices validates required state, commodity, and market parameters")
+    @DisplayName("getPrices supports state-only query when commodity and market are null")
+    void testGetPricesStateOnlySuccess() {
+        String mockResponse = """
+        {
+          "success": true,
+          "data": [
+            {
+              "id": 272197,
+              "state": "Karnataka",
+              "district": "Bengaluru South",
+              "market": "Ramanagara APMC",
+              "commodity": "Tomato",
+              "variety": "Tomato",
+              "grade": "Local",
+              "arrival_date": "2026-10-16",
+              "min_price": 1200,
+              "max_price": 2000,
+              "modal_price": 1600,
+              "fetched_at": "2026-10-16T18:44:38.811+00:00"
+            }
+          ],
+          "meta": { "count": 1, "date": "LATEST" }
+        }
+        """;
+
+        mockServer.expect(requestTo(BASE_URL + "/prices?state=Karnataka"))
+                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+
+        List<MandiPriceDto> prices = client.getPrices("Karnataka", null, null, null);
+
+        mockServer.verify();
+        assertThat(prices).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("getPrices validates required state parameter")
     void testGetPricesValidation() {
         LocalDate date = LocalDate.of(2026, 10, 16);
 
@@ -157,13 +192,9 @@ class MandiApiClientTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("State is required");
 
-        assertThatThrownBy(() -> client.getPrices("Karnataka", "", "Ramanagara APMC", date))
+        assertThatThrownBy(() -> client.getPrices("   ", "Tomato", "Ramanagara APMC", date))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Commodity is required");
-
-        assertThatThrownBy(() -> client.getPrices("Karnataka", "Tomato", "   ", date))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Market is required");
+                .hasMessageContaining("State is required");
     }
 
     @Test

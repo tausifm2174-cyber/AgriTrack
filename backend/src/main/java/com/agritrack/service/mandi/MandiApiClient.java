@@ -103,11 +103,11 @@ public class MandiApiClient {
 
     /**
      * Retrieve APMC market benchmark prices for a specific state, commodity, and market.
-     * Endpoint: GET /v1/prices?state={state}&commodity={commodity}&market={market}[&date={date}]
+     * Endpoint: GET /v1/prices?state={state}[&commodity={commodity}][&market={market}][&date={date}]
      *
      * @param state Indian state name (required)
-     * @param commodity Agricultural commodity name (required, e.g. "Tomato", "Onion")
-     * @param market Specific APMC market name (required for APMC isolation)
+     * @param commodity Agricultural commodity name (optional, if omitted provider returns all commodities)
+     * @param market Specific APMC market name (optional, if omitted provider returns all markets in state)
      * @param date Optional arrival date (if null, provider returns latest trading records)
      * @return List of MandiPriceDto matching criteria
      */
@@ -115,24 +115,22 @@ public class MandiApiClient {
         if (state == null || state.trim().isEmpty()) {
             throw new IllegalArgumentException("State is required to retrieve prices");
         }
-        if (commodity == null || commodity.trim().isEmpty()) {
-            throw new IllegalArgumentException("Commodity is required to retrieve prices");
-        }
-        if (market == null || market.trim().isEmpty()) {
-            throw new IllegalArgumentException("Market is required for market-specific price requests");
-        }
 
         try {
             log.debug("Calling Mandi API /prices for state={}, commodity={}, market={}, date={}",
-                    state.trim(), commodity.trim(), market.trim(), date);
+                    state.trim(), commodity, market, date);
 
             MandiApiResponse<List<MandiPriceDto>> response = restClient.get()
                     .uri(uriBuilder -> {
                         var builder = uriBuilder
                                 .path("/prices")
-                                .queryParam("state", state.trim())
-                                .queryParam("commodity", commodity.trim())
-                                .queryParam("market", market.trim());
+                                .queryParam("state", state.trim());
+                        if (commodity != null && !commodity.trim().isEmpty() && !"ALL".equalsIgnoreCase(commodity.trim())) {
+                            builder.queryParam("commodity", commodity.trim());
+                        }
+                        if (market != null && !market.trim().isEmpty() && !"ALL".equalsIgnoreCase(market.trim())) {
+                            builder.queryParam("market", market.trim());
+                        }
                         if (date != null) {
                             builder.queryParam("date", date.toString());
                         }

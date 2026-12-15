@@ -24,8 +24,10 @@ export default function MarketPriceFilters({
   varietyList = [],
   selectedTrend = 'ALL',
   onTrendChange,
+  hasTrendData = false,
   selectedGrade = 'ALL',
   onGradeChange,
+  gradeList = [],
   viewMode = 'table',
   onViewModeChange,
   onResetFilters,
@@ -184,30 +186,37 @@ export default function MarketPriceFilters({
           </select>
         )}
 
-        {/* Trend Select */}
-        <select
-          className="agri-market-filters__select"
-          value={selectedTrend}
-          onChange={(e) => onTrendChange(e.target.value)}
-          aria-label={t('marketPrices.priceTrend', 'Filter by trend')}
-        >
-          <option value="ALL">{t('marketPrices.allTrends', 'All Trends')}</option>
-          <option value="RISING">{t('marketPrices.rising', 'Rising')}</option>
-          <option value="FALLING">{t('marketPrices.falling', 'Falling')}</option>
-          <option value="STABLE">{t('marketPrices.stable', 'Stable')}</option>
-        </select>
+        {/* Trend Select (only when real trend data exists) */}
+        {hasTrendData && (
+          <select
+            className="agri-market-filters__select"
+            value={selectedTrend}
+            onChange={(e) => onTrendChange(e.target.value)}
+            aria-label={t('marketPrices.priceTrend', 'Filter by trend')}
+          >
+            <option value="ALL">{t('marketPrices.allTrends', 'All Trends')}</option>
+            <option value="RISING">{t('marketPrices.rising', 'Rising')}</option>
+            <option value="FALLING">{t('marketPrices.falling', 'Falling')}</option>
+            <option value="STABLE">{t('marketPrices.stable', 'Stable')}</option>
+          </select>
+        )}
 
-        {/* Quality Grade */}
-        <select
-          className="agri-market-filters__select"
-          value={selectedGrade}
-          onChange={(e) => onGradeChange(e.target.value)}
-          aria-label={t('harvests.quality', 'Filter by quality grade')}
-        >
-          <option value="ALL">{t('marketPrices.allGrades', 'All Grades')}</option>
-          <option value="A">{t('harvests.gradeA', 'Grade A')}</option>
-          <option value="B">{t('harvests.gradeB', 'Grade B')}</option>
-        </select>
+        {/* Quality Grade (dynamic from live data) */}
+        {gradeList.length > 0 && (
+          <select
+            className="agri-market-filters__select"
+            value={selectedGrade}
+            onChange={(e) => onGradeChange(e.target.value)}
+            aria-label={t('harvests.quality', 'Filter by quality grade')}
+          >
+            <option value="ALL">{t('marketPrices.allGrades', 'All Grades')}</option>
+            {gradeList.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        )}
 
         {/* Reset Button */}
         {isFiltered && (

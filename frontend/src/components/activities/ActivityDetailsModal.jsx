@@ -19,6 +19,7 @@ import { Button } from '../common';
 import ActivityStatusBadge from './ActivityStatusBadge';
 import ActivityTypePill from './ActivityTypePill';
 import { translateCrop, formatFieldName, translateStatus } from '../../utils/displayLabels';
+import { navigateToFarm, navigateToField, navigateToCrop } from '../../utils/navigation';
 
 /**
  * ActivityDetailsModal Component
@@ -56,12 +57,17 @@ export default function ActivityDetailsModal({
 
   const handleNavigateToField = () => {
     onClose();
-    navigate(`/fields?fieldId=${activity.fieldId}`);
+    navigateToField(navigate, activity.fieldId, activity.farmId);
   };
 
   const handleNavigateToCrop = () => {
     onClose();
-    navigate(`/crops?fieldId=${activity.fieldId}`);
+    navigateToCrop(navigate, activity.cropCycleId, activity.fieldId);
+  };
+
+  const handleNavigateToFarm = () => {
+    onClose();
+    navigateToFarm(navigate, activity.farmId);
   };
 
   return (
@@ -164,9 +170,33 @@ export default function ActivityDetailsModal({
               <span style={{ fontSize: '0.725rem', color: 'var(--slate-400)', textTransform: 'uppercase', fontWeight: 600 }}>
                 {t('navigation.farms')}
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem', fontWeight: 600, color: 'var(--slate-800)' }}>
-                <MapPin size={14} style={{ color: 'var(--primary-600)' }} aria-hidden="true" />
-                <span>{farmName}</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.2rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600, color: 'var(--slate-800)' }}>
+                  <MapPin size={14} style={{ color: 'var(--primary-600)' }} aria-hidden="true" />
+                  <span>{farmName}</span>
+                </div>
+                {activity.farmId && (
+                  <button
+                    type="button"
+                    onClick={handleNavigateToFarm}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--primary-600)',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.2rem',
+                      padding: 0,
+                    }}
+                    title={t('common.viewDetails')}
+                  >
+                    <span>{t('common.viewDetails')}</span>
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
 

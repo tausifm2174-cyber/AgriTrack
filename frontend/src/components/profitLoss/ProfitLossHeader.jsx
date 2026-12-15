@@ -3,9 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { PieChart, CreditCard, Wallet, Plus, AlertCircle } from 'lucide-react';
 import { Button } from '../common';
 
-const FINANCIAL_DATA_DISCLAIMER =
-  'Financial overview aggregates operational revenues and field expenses. Subject to final reconciliations.';
-
 export default function ProfitLossHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -15,17 +12,17 @@ export default function ProfitLossHeader() {
       <div className="agri-pl-header__left">
         <div className="agri-pl-header__badge">
           <PieChart size={14} />
-          <span>{t('profitLoss.badge', 'Financial Performance • Profit & Loss Analysis')}</span>
+          <span>{t('profitLoss.badge', 'Farm Money Summary • Profit & Loss')}</span>
         </div>
-        <h1 className="agri-pl-header__title">{t('profitLoss.title', 'Profit & Loss Analysis')}</h1>
+        <h1 className="agri-pl-header__title">{t('profitLoss.title', 'Farm Profit & Loss')}</h1>
         <p className="agri-pl-header__desc">
-          {t('profitLoss.subtitle', 'Evaluate net operational margins, production cost per quintal, and revenue realization across farms and standing crops.')}
+          {t('profitLoss.subtitle', 'Track money earned from crop sales, money spent on farm inputs, and profit left after expenses across all your fields.')}
         </p>
 
-        {/* Demo Data Disclaimer */}
+        {/* Financial Data Info */}
         <div className="agri-pl-disclaimer-banner" style={{ marginTop: '0.75rem' }}>
           <AlertCircle size={16} style={{ color: '#64748b', flexShrink: 0 }} />
-          <span>{FINANCIAL_DATA_DISCLAIMER}</span>
+          <span>{t('profitLoss.disclaimer', 'Summary of all recorded crop sales income and farm expenses.')}</span>
         </div>
       </div>
 
